@@ -8,6 +8,14 @@ apps/
   api/   Django + Django REST Framework
 ```
 
+## Setup
+
+Enable the commit message hook (format: `{feat|fix|chore}({module}): {content}`, see CLAUDE.md):
+
+```bash
+git config core.hooksPath .githooks
+```
+
 ## Run locally
 
 Database (optional; the API falls back to SQLite when `DATABASE_URL` is unset):

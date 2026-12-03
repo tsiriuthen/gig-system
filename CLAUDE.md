@@ -24,3 +24,10 @@ feat(registration): add email sign-up endpoint
 fix(employee): remove duplicate profile query
 chore(api): add django-environ settings
 ```
+
+Hook `.githooks/commit-msg` ตรวจรูปแบบนี้ทุกครั้งที่ commit (ข้อความที่ git สร้างเอง เช่น `Merge ...`, `Revert ...` ผ่านได้) เปิดใช้หลัง clone ด้วย:
+
+```
+git config core.hooksPath .githooks
+```
+
