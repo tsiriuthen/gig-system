@@ -1,0 +1,30 @@
+#!/bin/sh
+# Enforce commit message format: {method}({module}): {content}
+#   method:  feat | fix | chore
+#   module:  lowercase letters, digits, '-' or '_'  (e.g. registration, employee)
+#   content: non-empty description
+
+msg_file="$1"
+
+# First line that is not a comment or blank (git strips comments later)
+subject=$(grep -v '^#' "$msg_file" | sed 's/\r$//' | grep -v '^[[:space:]]*$' | head -n 1)
+
+# Let git's own generated messages through
+case "$subject" in
+  "Merge "*|"Revert "*|"fixup! "*|"squash! "*|"amend! "*) exit 0 ;;
+esac
+
+pattern='^(feat|fix|chore)\([a-z0-9][a-z0-9_-]*\): [^[:space:]].*$'
+
+if ! printf '%s\n' "$subject" | grep -Eq "$pattern"; then
+  echo "" >&2
+  echo "ERROR: commit message does not match {method}({module}): {content}" >&2
+  echo "" >&2
+  echo "  got:      $subject" >&2
+  echo "" >&2
+  echo "  method:   feat | fix | chore" >&2
+  echo "  module:   lowercase, e.g. registration, employee, web, api" >&2
+  echo "  example:  feat(registration): add email sign-up endpoint" >&2
+  echo "" >&2
+  exit 1
+fi
