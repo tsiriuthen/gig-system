@@ -1,0 +1,52 @@
+/* Shared Tailwind + daisyUI setup for every gig-system frontend and Storybook. */
+@import "tailwindcss";
+@plugin "daisyui" {
+  themes: false;
+}
+
+@plugin "daisyui/theme" {
+  name: "gig";
+  default: true;
+  prefersdark: false;
+  color-scheme: light;
+
+  --color-base-100: #ffffff;
+  --color-base-200: #f5f5f7;
+  --color-base-300: #e7e7ea;
+  --color-base-content: #1f1f24;
+
+  --color-primary: #4338ca;
+  --color-primary-content: #ffffff;
+  --color-secondary: #e0e7ff;
+  --color-secondary-content: #3730a3;
+  --color-accent: #eef2ff;
+  --color-accent-content: #312e81;
+  --color-neutral: #1f1f24;
+  --color-neutral-content: #ffffff;
+
+  --color-info: #dbeafe;
+  --color-info-content: #1e3a8a;
+  --color-success: #dcfce7;
+  --color-success-content: #166534;
+  --color-warning: #fef3c7;
+  --color-warning-content: #78350f;
+  --color-error: #fee2e2;
+  --color-error-content: #7f1d1d;
+
+  --radius-selector: 1rem;
+  --radius-field: 0.875rem;
+  --radius-box: 1.25rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
+}
+
+/* Scan this package's components for class names. */
+@source "../";
+
+@theme {
+  --font-sans: var(--font-plex-thai, "IBM Plex Sans Thai"), ui-sans-serif, system-ui, sans-serif;
+  --color-muted: #5b5b66;
+}

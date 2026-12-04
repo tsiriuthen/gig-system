@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "storybook",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "storybook", "-w", "@gig/storybook", "--", "--no-open", "--ci"],
+      "port": 6006
+    },
+    {
+      "name": "timeclock",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev:timeclock"],
+      "port": 3000
+    }
+  ]
+}
