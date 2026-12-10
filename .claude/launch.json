@@ -4,14 +4,37 @@
     {
       "name": "storybook",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "storybook", "-w", "@gig/storybook", "--", "--no-open", "--ci"],
+      "runtimeArgs": [
+        "run",
+        "storybook",
+        "-w",
+        "@gig/storybook",
+        "--",
+        "--no-open",
+        "--ci"
+      ],
       "port": 6006
     },
     {
       "name": "timeclock",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev:timeclock"],
+      "runtimeArgs": [
+        "run",
+        "dev:timeclock"
+      ],
       "port": 3000
+    },
+    {
+      "name": "storybook-static",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "6007",
+        "-d",
+        "apps/storybook/storybook-static"
+      ],
+      "port": 6007
     }
   ]
 }

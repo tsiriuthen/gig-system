@@ -1,18 +1,13 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { fn } from "storybook/test";
+import { MobileFrame } from "../../storybook/frames";
 import { HomeScreen } from "./HomeScreen";
 
 const meta = {
   title: "Timeclock/Mobile/Home",
   component: HomeScreen,
   parameters: { layout: "centered" },
-  decorators: [
-    (Story) => (
-      <div className="h-[844px] w-[390px] overflow-hidden rounded-[32px] border border-base-300 shadow-sm">
-        <Story />
-      </div>
-    ),
-  ],
+  decorators: [(Story) => <MobileFrame><Story /></MobileFrame>],
   args: {
     employee: { name: "สมชาย ใจดี", code: "EMP-0142" },
     status: "off_duty",

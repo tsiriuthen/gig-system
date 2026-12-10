@@ -3,12 +3,15 @@
   "private": true,
   "workspaces": [
     "apps/timeclock",
+    "apps/recruit",
     "apps/storybook",
     "packages/*"
   ],
   "scripts": {
     "dev:timeclock": "npm run dev -w @gig/timeclock",
     "build:timeclock": "npm run build -w @gig/timeclock",
+    "dev:recruit": "npm run dev -w @gig/recruit",
+    "build:recruit": "npm run build -w @gig/recruit",
     "lint": "npm run lint --workspaces --if-present",
     "storybook": "npm run storybook -w @gig/storybook",
     "build-storybook": "npm run build-storybook -w @gig/storybook"

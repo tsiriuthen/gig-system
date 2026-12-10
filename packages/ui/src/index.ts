@@ -1,2 +1,12 @@
 export { StatusBadge } from "./components/StatusBadge";
 export type { StatusBadgeProps, StatusTone } from "./components/StatusBadge";
+export { PinInput } from "./components/PinInput";
+export type { PinInputProps } from "./components/PinInput";
+export { PhoneInput } from "./components/PhoneInput";
+export type { PhoneInputProps } from "./components/PhoneInput";
+export { MultiSelect } from "./components/MultiSelect";
+export type { MultiSelectOption, MultiSelectProps } from "./components/MultiSelect";
+export { Combobox } from "./components/Combobox";
+export type { ComboboxOption, ComboboxProps } from "./components/Combobox";
+export { FieldLabel } from "./components/FieldLabel";
+export type { FieldLabelProps } from "./components/FieldLabel";
