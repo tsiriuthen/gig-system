@@ -13,7 +13,7 @@ export type StationCodeError =
   | { kind: "code_not_found" }
   | { kind: "wrong_pin"; attemptsLeft: number }
   | { kind: "locked"; minutesLeft: number }
-  | { kind: "outside_hours"; opensAt?: string }
+  | { kind: "outside_hours" }
   | { kind: "network" };
 
 export interface StationCodeScreenProps {
@@ -55,7 +55,7 @@ const errorText = (e: StationCodeError) => {
     case "locked":
       return `ใส่ PIN ผิดหลายครั้ง บัญชีถูกล็อกชั่วคราว ลองใหม่ใน ${e.minutesLeft} นาที`;
     case "outside_hours":
-      return e.opensAt ? `อยู่นอกช่วงเวลาทำงาน ลงเวลาได้ตั้งแต่ ${e.opensAt}` : "อยู่นอกช่วงเวลาทำงาน ไม่อยู่ในกะหรือเวลาทำการของสถานที่";
+      return "วันนี้ไม่อยู่ในกะของคุณ ถ้าคิดว่าไม่ถูกต้อง แจ้งหัวหน้างาน";
     case "network":
       return "เชื่อมต่อไม่ได้ ลองอีกครั้ง ถ้ายังไม่ได้ แจ้งหัวหน้างาน";
   }

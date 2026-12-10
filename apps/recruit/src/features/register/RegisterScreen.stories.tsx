@@ -21,6 +21,7 @@ const personal: Partial<RegisterValues> = {
   lastName: "แสงทอง",
   nickname: "มะลิ",
   phone: "0891234567",
+  email: "malee.s@gmail.com",
   lineId: "malee.st",
   birthDate: "2003-05-14",
   addressLine1: "99/1 ซอยพหลโยธิน 5 ถนนพหลโยธิน",

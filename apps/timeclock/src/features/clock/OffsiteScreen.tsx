@@ -16,7 +16,7 @@ export type LocationState =
 
 export type OffsiteResult =
   | { kind: "success"; requestNo: string }
-  | { kind: "outside_hours"; opensAt?: string }
+  | { kind: "outside_hours" }
   /** There is already a request waiting for this action. */
   | { kind: "already_pending" }
   | { kind: "network" };
@@ -119,7 +119,7 @@ export function OffsiteScreen({
               <AlertIcon className="mt-0.5 size-5 shrink-0" />
               <span>
                 {result.kind === "outside_hours" &&
-                  (result.opensAt ? `อยู่นอกช่วงเวลาทำงาน ส่งคำขอได้ตั้งแต่ ${result.opensAt}` : "อยู่นอกช่วงเวลาทำงาน คำขอนอกสถานที่ต้องอยู่ในกะหรือเวลาทำการของสถานที่")}
+                  "วันนี้ไม่อยู่ในกะของคุณ ส่งคำขอนอกสถานที่ได้เฉพาะวันที่มีกะ"}
                 {result.kind === "already_pending" && `มีคำขอ${actionText[action]}ที่รออนุมัติอยู่แล้ว ไม่ต้องส่งซ้ำ`}
                 {result.kind === "network" && "ส่งคำขอไม่ได้ ตรวจสอบอินเทอร์เน็ตแล้วลองอีกครั้ง ข้อมูลที่กรอกไว้ยังอยู่"}
               </span>

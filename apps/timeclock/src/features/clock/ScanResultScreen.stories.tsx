@@ -42,10 +42,7 @@ export const DuplicateScan: Story = {
 /** QR หมดอายุ */
 export const QrExpired: Story = { args: { result: { kind: "qr_expired" } } };
 
-/** มาก่อนเวลาที่ลงเวลาได้ */
-export const TooEarly: Story = { args: { result: { kind: "outside_hours", opensAt: "08:30", shift: "09:00 – 18:00" } } };
-
-/** ไม่อยู่ในกะและนอกเวลาทำการ */
+/** วันนี้ไม่มีกะ (มาก่อนหรือสายลงเวลาได้ตามปกติ) */
 export const OutsideHours: Story = { args: { result: { kind: "outside_hours" } } };
 
 /** QR จากเครื่องที่ถูกยกเลิก */

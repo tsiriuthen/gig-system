@@ -180,13 +180,18 @@ function RegisterBody({
                 </Field>
               </div>
               <div className="col-span-2 @3xl:col-span-1">
-                <Field id="phone" label="เบอร์โทร" required error={errors.phone} hint="ตัวเลข 10 หลัก ใช้ติดต่อกลับและส่งลิงก์เข้าใช้งาน">
+                <Field id="phone" label="เบอร์โทร" required error={errors.phone} hint="ตัวเลข 10 หลัก ใช้ติดต่อกลับ">
                   <PhoneInput id="phone" placeholder={example("0812345678")} value={values.phone} onChange={(v) => set("phone", v)} invalid={!!errors.phone} describedBy={describe("phone", true)} />
                 </Field>
               </div>
               <div className="col-span-2 @3xl:col-span-1">
                 <Field id="lineId" label="LINE ID">
                   <input id="lineId" autoComplete="off" placeholder={example("somchai.jd")} className="input h-13 w-full" value={values.lineId} onChange={(e) => set("lineId", e.target.value)} />
+                </Field>
+              </div>
+              <div className="col-span-2">
+                <Field id="email" label="อีเมล" required error={errors.email} hint="ถ้าผ่านการคัดเลือก จะส่งลิงก์ตั้ง PIN ไปที่อีเมลนี้">
+                  <input id="email" type="email" inputMode="email" autoComplete="email" placeholder={example("somchai@gmail.com")} className={inputClass("email")} value={values.email} onChange={(e) => set("email", e.target.value)} aria-invalid={!!errors.email || undefined} aria-describedby={describe("email", true)} />
                 </Field>
               </div>
               <fieldset className="col-span-2 flex flex-col gap-4 rounded-box border border-base-300 p-4 @3xl:p-5">
@@ -293,6 +298,7 @@ function RegisterBody({
                   <ReviewRow label="ชื่อ-นามสกุล" value={`${values.firstName} ${values.lastName}${values.nickname ? ` (${values.nickname})` : ""}`} />
                   <ReviewRow label="วันเกิด" value={formatThaiDate(values.birthDate)} />
                   <ReviewRow label="เบอร์โทร" value={values.phone} />
+                  <ReviewRow label="อีเมล" value={values.email} />
                   <ReviewRow label="LINE ID" value={values.lineId || "-"} />
                   <ReviewRow label="ที่อยู่" value={formatAddress(addressData, values)} />
                   <ReviewRow label="พาหนะส่วนตัว" value={values.hasVehicle === "yes" ? "มี" : values.hasVehicle === "no" ? "ไม่มี" : "-"} />
@@ -394,7 +400,7 @@ function SuccessView({ applicationNo, name }: { applicationNo: string; name: str
             <ol className="flex flex-col gap-3 text-[15px] leading-relaxed">
               {[
                 "HR จะติดต่อกลับทางเบอร์โทรภายใน 3 วันทำการ",
-                "ถ้าผ่านการคัดเลือก คุณจะได้ SMS ลิงก์สำหรับตั้ง PIN",
+                "ถ้าผ่านการคัดเลือก คุณจะได้อีเมลลิงก์สำหรับตั้ง PIN",
                 "ตั้ง PIN แล้วเริ่มลงเวลาทำงานผ่านมือถือได้ทันที",
               ].map((text, i) => (
                 <li key={text} className="flex gap-3">

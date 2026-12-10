@@ -21,7 +21,8 @@ export type ScanResult =
   | { kind: "duplicate"; action: "clock_in" | "clock_out"; time: string; siteName: string }
   | { kind: "qr_expired" }
   /** Outside the shift or the site's opening hours. */
-  | { kind: "outside_hours"; opensAt?: string; shift?: string }
+  /** No shift today. Early and late scans are accepted, so there is no "opens at" time. */
+  | { kind: "outside_hours" }
   /** QR came from a station HR has revoked. */
   | { kind: "station_revoked" }
   | { kind: "network" };
@@ -139,11 +140,7 @@ function Body({ result }: { result: ScanResult }) {
       return (
         <Failure
           title="อยู่นอกช่วงเวลาทำงาน"
-          text={
-            result.opensAt
-              ? `ลงเวลาได้ตั้งแต่ ${result.opensAt}${result.shift ? ` (กะ ${result.shift})` : ""} ลองใหม่อีกครั้งเมื่อถึงเวลา`
-              : "ตอนนี้ไม่อยู่ในกะของคุณหรือเวลาทำการของสถานที่ ถ้าคิดว่าไม่ถูกต้อง ติดต่อหัวหน้างาน"
-          }
+          text="วันนี้ไม่อยู่ในกะของคุณ ถ้าคิดว่าไม่ถูกต้อง ติดต่อหัวหน้างาน"
         />
       );
     case "station_revoked":

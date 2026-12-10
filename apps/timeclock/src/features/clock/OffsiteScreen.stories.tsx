@@ -46,7 +46,7 @@ export const Submitting: Story = { args: { defaultSiteId: "siam", defaultReason:
 export const Success: Story = { args: { defaultSiteId: "siam", defaultReason: reason, result: { kind: "success", requestNo: "OS-2569-0087" } } };
 
 /** อยู่นอกช่วงเวลาทำงาน */
-export const OutsideHours: Story = { args: { defaultSiteId: "siam", defaultReason: reason, result: { kind: "outside_hours", opensAt: "08:30" } } };
+export const OutsideHours: Story = { args: { defaultSiteId: "siam", defaultReason: reason, result: { kind: "outside_hours" } } };
 
 /** มีคำขอเดิมรออนุมัติอยู่ */
 export const AlreadyPending: Story = { args: { defaultSiteId: "siam", defaultReason: reason, result: { kind: "already_pending" } } };

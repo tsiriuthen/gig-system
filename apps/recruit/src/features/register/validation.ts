@@ -17,6 +17,8 @@ export interface RegisterValues {
   lastName: string;
   nickname: string;
   phone: string;
+  /** Required: the PIN set-up link is sent here once the application is approved. */
+  email: string;
   lineId: string;
   birthDate: string;
   /** House no., village no., building, soi, road. */
@@ -43,6 +45,7 @@ export const emptyValues: RegisterValues = {
   lastName: "",
   nickname: "",
   phone: "",
+  email: "",
   lineId: "",
   birthDate: "",
   addressLine1: "",
@@ -60,6 +63,7 @@ export const emptyValues: RegisterValues = {
 };
 
 export const MIN_AGE = 18;
+export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export const ADDRESS_LINE_MAX = 120;
 export const EXPERIENCE_MAX = 500;
 
@@ -83,6 +87,8 @@ export function validateStep(step: Step, v: RegisterValues, today: () => Date): 
     if (!v.firstName.trim()) e.firstName = "กรอกชื่อ";
     if (!v.lastName.trim()) e.lastName = "กรอกนามสกุล";
     if (v.phone.length !== 10 || !v.phone.startsWith("0")) e.phone = "เบอร์โทรต้องเป็นตัวเลข 10 หลัก ขึ้นต้นด้วย 0";
+    if (!v.email.trim()) e.email = "กรอกอีเมล";
+    else if (!EMAIL_PATTERN.test(v.email.trim())) e.email = "รูปแบบอีเมลไม่ถูกต้อง เช่น somchai@gmail.com";
     if (!v.birthDate) e.birthDate = "เลือกวันเกิด";
     else if (ageOn(v.birthDate, today()) < MIN_AGE) e.birthDate = `ต้องมีอายุ ${MIN_AGE} ปีขึ้นไป`;
     const bkk = v.provinceId === BANGKOK_ID;

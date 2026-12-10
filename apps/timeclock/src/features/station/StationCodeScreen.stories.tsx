@@ -47,7 +47,7 @@ export const ActionOnDuty: Story = { args: { step: "action", employee: { ...somc
 export const ActionOnBreak: Story = { args: { step: "action", employee: { ...somchai, status: "on_break" } } };
 
 /** ขั้น 3 นอกช่วงเวลาทำงาน */
-export const OutsideHours: Story = { args: { step: "action", employee: somchai, error: { kind: "outside_hours", opensAt: "08:30" }, now: "07:41:05" } };
+export const OutsideHours: Story = { args: { step: "action", employee: somchai, error: { kind: "outside_hours" }, now: "07:41:05" } };
 
 /** ใกล้หมดเวลา จะล้างข้อมูลและกลับหน้า QR */
 export const IdleTimeout: Story = { args: { step: "action", employee: somchai, idleSecondsLeft: 5 } };
