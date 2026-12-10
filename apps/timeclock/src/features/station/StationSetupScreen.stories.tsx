@@ -1,15 +1,15 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { fn } from "storybook/test";
 import { DesktopFrame } from "../../storybook/frames";
-import { StationRegisterScreen } from "./StationRegisterScreen";
+import { StationSetupScreen } from "./StationSetupScreen";
 
 const meta = {
-  title: "Timeclock/Station/Register",
-  component: StationRegisterScreen,
+  title: "Timeclock/Station/Setup",
+  component: StationSetupScreen,
   parameters: { layout: "centered" },
   decorators: [(Story) => <DesktopFrame><Story /></DesktopFrame>],
   args: { onSubmit: fn() },
-} satisfies Meta<typeof StationRegisterScreen>;
+} satisfies Meta<typeof StationSetupScreen>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;

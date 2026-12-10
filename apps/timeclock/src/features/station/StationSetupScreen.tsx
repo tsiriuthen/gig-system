@@ -5,16 +5,16 @@ import { FieldLabel } from "@gig/ui";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 
-export type StationRegisterError = "invalid_code" | "expired_code" | "network";
+export type StationSetupError = "invalid_code" | "expired_code" | "network";
 
-export interface StationRegisterScreenProps {
+export interface StationSetupScreenProps {
   /** "success" once the code was accepted and the device is tied to a site. */
   status?: "ready" | "success";
   /** Site the device was registered to; shown on success. */
   siteName?: string;
   defaultCode?: string;
   submitting?: boolean;
-  error?: StationRegisterError | null;
+  error?: StationSetupError | null;
   onSubmit?: (code: string) => void;
 }
 
@@ -26,20 +26,20 @@ function formatCode(raw: string) {
   return clean.length > 4 ? `${clean.slice(0, 4)}-${clean.slice(4)}` : clean;
 }
 
-const errorText: Record<StationRegisterError, string> = {
+const errorText: Record<StationSetupError, string> = {
   invalid_code: "รหัสไม่ถูกต้อง ตรวจสอบรหัสที่ได้จาก HR แล้วลองอีกครั้ง",
   expired_code: "รหัสนี้หมดอายุแล้ว (ใช้ได้ภายใน 24 ชั่วโมง) ขอรหัสใหม่จาก HR ใน backoffice",
   network: "เชื่อมต่อไม่ได้ ตรวจสอบอินเทอร์เน็ตของเครื่องนี้แล้วลองใหม่",
 };
 
-export function StationRegisterScreen({
+export function StationSetupScreen({
   status = "ready",
   siteName,
   defaultCode = "",
   submitting = false,
   error = null,
   onSubmit,
-}: StationRegisterScreenProps) {
+}: StationSetupScreenProps) {
   const [code, setCode] = useState(formatCode(defaultCode));
   const raw = code.replace("-", "");
   const canSubmit = raw.length === CODE_LENGTH && !submitting;
@@ -50,7 +50,7 @@ export function StationRegisterScreen({
   };
 
   return (
-    <div className="flex h-full min-h-dvh items-center justify-center bg-base-200 p-12 text-base-content">
+    <div className="flex h-full items-center justify-center bg-base-200 p-12 text-base-content">
       <section className="card w-full max-w-xl border border-base-300 bg-base-100">
         <div className="card-body gap-7 p-12">
           {status === "success" ? (
@@ -81,24 +81,24 @@ export function StationRegisterScreen({
               </div>
 
               {error && (
-                <div id="register-error" role="alert" className="alert alert-error rounded-xl border-0 text-base">
+                <div id="setup-error" role="alert" className="alert alert-error rounded-xl border-0 text-base">
                   {errorText[error]}
                 </div>
               )}
 
               <div className="flex flex-col gap-2">
-                <FieldLabel htmlFor="register-code" className="text-lg font-semibold">
+                <FieldLabel htmlFor="setup-code" className="text-lg font-semibold">
                   รหัสลงทะเบียน
                 </FieldLabel>
                 <input
-                  id="register-code"
+                  id="setup-code"
                   autoComplete="off"
                   spellCheck={false}
                   placeholder="ตัวอย่าง K7P2-9QXM"
                   value={code}
                   disabled={submitting}
                   aria-invalid={error === "invalid_code" || error === "expired_code" || undefined}
-                  aria-describedby={error ? "register-error" : undefined}
+                  aria-describedby={error ? "setup-error" : undefined}
                   onChange={(e) => setCode(formatCode(e.target.value))}
                   className={`input h-20 w-full text-center font-mono text-4xl font-semibold tracking-[0.2em] placeholder:font-sans placeholder:text-xl placeholder:font-normal placeholder:tracking-normal ${
                     error === "invalid_code" || error === "expired_code" ? "input-error" : ""

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { StatusBadge } from "@gig/ui";
-import { ClockIcon, CupIcon, HomeIcon, PinIcon, ScanIcon } from "./icons";
+import { CupIcon, PinIcon, ScanIcon } from "./icons";
+import { BottomNav } from "./MobileChrome";
 
 export type ClockStatus = "off_duty" | "on_duty" | "on_break";
 
@@ -156,16 +157,7 @@ export function HomeScreen({
         </section>
       </main>
 
-      <nav aria-label="เมนูหลัก" className="mt-4 grid grid-cols-2 border-t border-base-300 bg-base-100 px-5 pb-5 pt-2">
-        <Link href="/" aria-current="page" className="flex h-13 flex-col items-center justify-center gap-0.5 text-xs font-semibold text-primary">
-          <HomeIcon className="size-5.5" />
-          หน้าหลัก
-        </Link>
-        <Link href="/history" className="flex h-13 flex-col items-center justify-center gap-0.5 text-xs font-medium text-muted">
-          <ClockIcon className="size-5.5" />
-          ประวัติ
-        </Link>
-      </nav>
+      <BottomNav current="home" />
     </div>
   );
 }
