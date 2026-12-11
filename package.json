@@ -4,6 +4,7 @@
   "workspaces": [
     "apps/timeclock",
     "apps/recruit",
+    "apps/backoffice",
     "apps/storybook",
     "packages/*"
   ],
@@ -12,6 +13,8 @@
     "build:timeclock": "npm run build -w @gig/timeclock",
     "dev:recruit": "npm run dev -w @gig/recruit",
     "build:recruit": "npm run build -w @gig/recruit",
+    "dev:backoffice": "npm run dev -w @gig/backoffice",
+    "build:backoffice": "npm run build -w @gig/backoffice",
     "lint": "npm run lint --workspaces --if-present",
     "storybook": "npm run storybook -w @gig/storybook",
     "build-storybook": "npm run build-storybook -w @gig/storybook"

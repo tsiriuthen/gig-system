@@ -6,6 +6,7 @@ Gig platform — Next.js frontend + Django REST backend.
 apps/
   timeclock/   Next.js: employee clock in/out + /station page
   recruit/     Next.js: temporary-worker job application (port 3001)
+  backoffice/  Next.js: HR and site-manager back office, desktop only (port 3002)
   storybook/   Storybook for all frontend screens and shared UI
   api/         Django + Django REST Framework
 packages/
@@ -49,6 +50,7 @@ Timeclock (http://localhost:3000) and Storybook (http://localhost:6006), from th
 npm install
 npm run dev:timeclock
 npm run dev:recruit
+npm run dev:backoffice
 npm run storybook
 ```
 

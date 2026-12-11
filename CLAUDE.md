@@ -1,6 +1,6 @@
 # gig-system
 
-Frontend เป็น npm workspaces: Next.js + daisyUI แยกเป็น 3 เว็บ (`apps/timeclock`, `apps/recruit` และ `apps/backoffice` ภายหลัง), component และ theme ที่ใช้ร่วมกันอยู่ใน `packages/ui`, Storybook ตัวเดียวรวมทุกเว็บอยู่ที่ `apps/storybook` ส่วน backend คือ Django REST Framework (`apps/api`) ดูวิธีรันได้ใน README.md
+Frontend เป็น npm workspaces: Next.js + daisyUI แยกเป็น 3 เว็บ (`apps/timeclock`, `apps/recruit` และ `apps/backoffice`), component และ theme ที่ใช้ร่วมกันอยู่ใน `packages/ui`, Storybook ตัวเดียวรวมทุกเว็บอยู่ที่ `apps/storybook` ส่วน backend คือ Django REST Framework (`apps/api`) ดูวิธีรันได้ใน README.md
 
 - หน้าจอทุกหน้าต้องมี story ครอบคลุมทุกสถานะ (`*.stories.tsx` ไว้ข้างไฟล์ component)
 - requirement อยู่ใน `docs/requirements/`

@@ -7,6 +7,7 @@ const config: StorybookConfig = {
     "../../../packages/ui/src/**/*.stories.@(ts|tsx)",
     "../../timeclock/src/**/*.stories.@(ts|tsx)",
     "../../recruit/src/**/*.stories.@(ts|tsx)",
+    "../../backoffice/src/**/*.stories.@(ts|tsx)",
   ],
   addons: ["@storybook/addon-docs"],
   framework: { name: "@storybook/nextjs-vite", options: {} },
