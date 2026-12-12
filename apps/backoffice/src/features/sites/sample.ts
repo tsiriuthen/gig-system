@@ -2,6 +2,7 @@ import { addDays } from "../dashboard/thaiDate";
 import { TODAY } from "../sample-data";
 import { SITE_LOCATIONS } from "../offsite/sample";
 import { LATE_THRESHOLDS } from "../time-entries/sample";
+import { STATIONS, stationCounts } from "../stations/sample";
 import type { ManagerCandidate, SiteInfo } from "./types";
 
 const ago = (d: number) => addDays(TODAY, -d);
@@ -56,8 +57,8 @@ export const SITE_INFOS: SiteInfo[] = [
   },
 ];
 
-/** Registered Station devices per site, until the Stations module. */
-export const STATION_COUNTS: Record<string, number> = { siam: 2, ari: 1, thonglor: 1, bangna: 0 };
+/** Registered Station devices per site. */
+export const STATION_COUNTS: Record<string, number> = stationCounts(STATIONS);
 
 const AREAS = ["บางรัก", "สาทร", "สีลม", "พระราม 9", "รัชดา", "ลาดพร้าว", "บางแค", "บางกะปิ", "มีนบุรี", "รังสิต", "นนทบุรี", "ปากเกร็ด", "แจ้งวัฒนะ", "บางใหญ่", "ศรีนครินทร์", "เชียงใหม่", "ขอนแก่น", "ภูเก็ต", "หาดใหญ่", "พัทยา"];
 
