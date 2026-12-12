@@ -7,6 +7,7 @@ import type { NavKey, Role } from "../shell/nav";
 import type { Position } from "../applicants/types";
 import { applyEmployeeAction, employeeMessage, type EmployeeAction } from "./actions";
 import { EmployeeActionPanel, type EmployeeConfirm, type EmployeePanelMode } from "./EmployeeActionPanel";
+import { LeaveSection, type NewLeave } from "./LeaveSection";
 import { ContactInfo, EmployeeHistory, EmploymentInfo, ShiftSection, TermsTable } from "./EmployeeInfo";
 import { StatusBadges } from "./StatusBadges";
 import { fullName, type Employee } from "./types";
@@ -27,6 +28,9 @@ export interface EmployeeDetailScreenProps {
   initialMode?: EmployeePanelMode;
   initialConfirm?: EmployeeConfirm;
   initialEditingShift?: boolean;
+  initialAddingLeave?: boolean;
+  initialLeaveDraft?: Partial<NewLeave>;
+  initialCancelLeaveId?: string;
   showErrors?: boolean;
   onAction?: (code: string, action: EmployeeAction) => void;
   /** Stories: called instead of following the back link. */
@@ -38,12 +42,14 @@ export interface EmployeeDetailScreenProps {
 /** One employee on its own page (layout A): details on the left, what to do next on the right. */
 export function EmployeeDetailScreen({
   role, userName, sites, siteId, today, employee, positions, rates, managers, badges = {}, listHref = "/employees",
-  initialMode, initialConfirm, initialEditingShift, showErrors, onAction, onBack, onSiteChange, onSignOut,
+  initialMode, initialConfirm, initialEditingShift, initialAddingLeave, initialLeaveDraft, initialCancelLeaveId, showErrors, onAction, onBack, onSiteChange, onSignOut,
 }: EmployeeDetailScreenProps) {
   const [e, setE] = useState(employee);
   const [toast, setToast] = useState("");
   const [preset, setPreset] = useState(true);
   const manage = role === "hr" || role === "admin";
+  // Site managers record leave for their own sites too (R10-Q5).
+  const canLeave = !!e && e.hold?.kind !== "terminated" && (manage || sites.some((s) => s.id === e.siteId));
 
   useEffect(() => {
     if (!toast) return;
@@ -108,6 +114,20 @@ export function EmployeeDetailScreen({
                     onSave={(shift) => run({ type: "editShift", shift })}
                   />
                   <ContactInfo employee={e} today={today} applicantHref={e.applicantId && `/applicants/${e.applicantId}`} />
+                </section>
+                <section className={card}>
+                  <LeaveSection
+                    key={e.leaves?.length ?? 0}
+                    employee={e}
+                    today={today}
+                    canEdit={canLeave}
+                    initialAdding={preset && initialAddingLeave}
+                    initialDraft={preset ? initialLeaveDraft : undefined}
+                    initialCancelId={preset ? initialCancelLeaveId : undefined}
+                    showErrors={preset && !!initialAddingLeave && showErrors}
+                    onAdd={(leave) => run({ type: "addLeave", leave })}
+                    onCancel={(id) => run({ type: "cancelLeave", id })}
+                  />
                 </section>
                 {e.type === "temp" && (
                   <section className={card}>

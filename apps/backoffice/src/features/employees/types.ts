@@ -71,12 +71,34 @@ export interface Employee {
   declined?: { kind: TermRequest["kind"]; reason: string; by: string; at: string };
   /** Set by HR. Without it the dates decide the status. */
   hold?: { kind: "suspended" | "terminated"; reason: string; by: string; at: string };
+  /** Permanent employees: the day they were added, for a full year of service (employees.md, [เสนอ]). */
+  startDate?: string;
+  /** Recorded by HR or the site manager (R10-Q5). */
+  leaves?: Leave[];
   pinSet: boolean;
   /** When the last set-PIN link went out. */
   pinSentAt?: string;
   /** The application this employee came from. */
   applicantId?: string;
   history: HistoryItem[];
+}
+
+export type LeaveType = "sick" | "personal" | "vacation";
+
+export const LEAVE_LABEL: Record<LeaveType, string> = { sick: "ลาป่วย", personal: "ลากิจ", vacation: "พักร้อน" };
+
+/** Days a year for permanent staff, Thai labour law minimum; admins can change them in Master (R10-Q8). */
+export const LEAVE_QUOTA: Record<LeaveType, number> = { sick: 30, personal: 3, vacation: 6 };
+
+/** Whole days, start to end inclusive (ISO dates). */
+export interface Leave {
+  id: string;
+  type: LeaveType;
+  start: string;
+  end: string;
+  note?: string;
+  by: string;
+  at: string;
 }
 
 export const fullName = (e: Pick<Employee, "firstName" | "lastName">) => `${e.firstName} ${e.lastName}`;
@@ -130,4 +152,54 @@ export function shiftErrors(s: Shift) {
     days: s.days.length === 0 ? "เลือกวันทำงานอย่างน้อย 1 วัน" : "",
     time: s.start === s.end ? "เวลาเข้าและเวลาออกต้องไม่ตรงกัน" : "",
   };
+}
+
+/** Index into DAY_LABELS (Monday first) for an ISO date. */
+export const weekday = (iso: string) => (new Date(`${iso}T00:00:00Z`).getUTCDay() + 6) % 7;
+
+const nextDay = (iso: string) => {
+  const d = new Date(`${iso}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + 1);
+  return d.toISOString().slice(0, 10);
+};
+
+/** Dates from start to end inclusive. */
+export function datesBetween(start: string, end: string) {
+  const out: string[] = [];
+  for (let d = start; d <= end && out.length < 400; d = nextDay(d)) out.push(d);
+  return out;
+}
+
+/** Leave days counted: only days the employee has a shift (employees.md, [เสนอ]). */
+export const leaveDays = (e: Employee, start: string, end: string) =>
+  datesBetween(start, end).filter((d) => e.shift.days.includes(weekday(d))).length;
+
+/** The leave covering this date, if any. */
+export const leaveOn = (e: Employee, date: string) => e.leaves?.find((l) => l.start <= date && date <= l.end);
+
+/** Days of each type used in the year of `today`. */
+export function leaveUsed(e: Employee, today: string): Record<LeaveType, number> {
+  const year = today.slice(0, 4);
+  const used: Record<LeaveType, number> = { sick: 0, personal: 0, vacation: 0 };
+  for (const l of e.leaves ?? []) {
+    const days = datesBetween(l.start, l.end).filter((d) => d.startsWith(year) && e.shift.days.includes(weekday(d))).length;
+    used[l.type] += days;
+  }
+  return used;
+}
+
+/** This year's quota; holidays only after a full year (R10-Q8). Temporary staff have none (R10-Q9). */
+export function leaveQuota(e: Employee, today: string): Record<LeaveType, number> | undefined {
+  if (e.type !== "permanent") return undefined;
+  const year = e.startDate ? Number(today.slice(0, 4)) - Number(e.startDate.slice(0, 4)) : 0;
+  const served = !!e.startDate && (year > 1 || (year === 1 && e.startDate.slice(5) <= today.slice(5)));
+  return { ...LEAVE_QUOTA, vacation: served ? LEAVE_QUOTA.vacation : 0 };
+}
+
+/** Whether the employee is expected to work on this date: a shift day, inside the term, not held. */
+export function worksOn(e: Employee, date: string) {
+  if (!e.shift.days.includes(weekday(date))) return false;
+  if (e.hold && e.hold.at <= date) return false;
+  if (e.type === "temp") return e.terms.some((t) => t.start <= date && date <= t.end);
+  return !e.startDate || e.startDate <= date;
 }

@@ -56,8 +56,8 @@ function permanent(code: string, first: string, last: string, nick: string, n: n
     code, type: "permanent", firstName: first, lastName: last, nickname: nick,
     phone: `09${String(30000000 + n * 4871).slice(0, 8)}`,
     email: `staff${n}@example.com`,
-    siteId, positionId, shift: { days: [1, 2, 3, 4, 5, 6], start: "10:00", end: "19:00" }, terms: [], pinSet: true,
-    history: [{ at: ago(200), by: HR, text: `สร้างพนักงานประจำ ${code}` }],
+    siteId, positionId, shift: { days: [1, 2, 3, 4, 5, 6], start: "10:00", end: "19:00" }, terms: [], pinSet: true, startDate: ago(200),
+    history: [{ at: extra.startDate ?? ago(200), by: HR, text: `สร้างพนักงานประจำ ${code}` }],
     ...extra,
   };
 }
@@ -67,6 +67,7 @@ export const EMPLOYEES: Employee[] = [
     code: "EMP-0142",
     shift: { days: [0, 1, 2, 3, 4], start: "10:00", end: "16:00" },
     terms: [{ ...term("siam", "cashier", -6, 23, 70, "ปกรณ์ มีสุข"), approvedAt: ago(8) }],
+    leaves: [{ id: "lv1", type: "sick", start: inDays(1), end: inDays(1), note: "แจ้งทาง LINE ว่าเป็นไข้", by: "ปกรณ์ มีสุข", at: TODAY }],
   }),
   fromApplicant("ap9", {
     code: "EMP-0138",
@@ -97,7 +98,15 @@ export const EMPLOYEES: Employee[] = [
     hold: { kind: "terminated", reason: "ทอนเงินไม่ครบซ้ำหลายครั้ง", by: HR, at: ago(15) },
     declined: undefined,
   }),
-  permanent("EMP-0015", "สุนันทา", "มีชัย", "นันท์", 8, "siam", "cashier"),
+  permanent("EMP-0015", "สุนันทา", "มีชัย", "นันท์", 8, "siam", "cashier", {
+    startDate: "2023-06-01",
+    leaves: [
+      { id: "lv1", type: "personal", start: "2026-03-17", end: "2026-03-17", note: "ทำบัตรประชาชน", by: HR, at: "2026-03-10" },
+      { id: "lv2", type: "sick", start: "2026-09-08", end: "2026-09-09", note: "มีใบรับรองแพทย์", by: HR, at: "2026-09-10" },
+      { id: "lv3", type: "vacation", start: "2026-10-12", end: "2026-10-14", by: HR, at: "2026-10-01" },
+      { id: "lv4", type: "vacation", start: inDays(2), end: inDays(2), note: "กลับต่างจังหวัด", by: HR, at: ago(5) },
+    ],
+  }),
   permanent("EMP-0021", "อำนาจ", "ศรีสวัสดิ์", "นาจ", 9, "thonglor", "kitchen", {
     pinSet: false,
     pinSentAt: TODAY,

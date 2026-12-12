@@ -2,7 +2,7 @@ import { thaiDate } from "../dashboard/thaiDate";
 import type { Site } from "../shell/AppShell";
 import type { Role } from "../shell/nav";
 import type { Position } from "../applicants/types";
-import { fullName, type Employee, type Shift, type TermRequest } from "./types";
+import { LEAVE_LABEL, fullName, type Employee, type Leave, type Shift, type TermRequest } from "./types";
 
 export type EmployeeAction =
   | { type: "request"; request: Omit<TermRequest, "by" | "at"> }
@@ -13,13 +13,17 @@ export type EmployeeAction =
   | { type: "resume" }
   | { type: "terminate"; reason: string }
   | { type: "resendPin" }
-  | { type: "editShift"; shift: Shift };
+  | { type: "editShift"; shift: Shift }
+  | { type: "addLeave"; leave: Omit<Leave, "id" | "by" | "at"> }
+  | { type: "cancelLeave"; id: string };
 
 export interface EmployeeContext {
   sites: Site[];
   positions: Position[];
   rates: Record<string, Record<string, number>>;
 }
+
+const dateRange = (a: string, b: string) => (a === b ? thaiDate(a) : `${thaiDate(a)} – ${thaiDate(b)}`);
 
 const KIND = { extend: "ขยายช่วงจ้าง", rehire: "จ้างซ้ำ" };
 
@@ -71,6 +75,20 @@ export function applyEmployeeAction(e: Employee, action: EmployeeAction, by: str
       return { ...e, pinSentAt: today, history: log(`ส่งลิงก์ตั้ง PIN ไปที่ ${e.email} อีกครั้ง`) };
     case "editShift":
       return { ...e, shift: action.shift, history: log("แก้กะงาน มีผลตั้งแต่วันถัดไป") };
+    case "addLeave": {
+      const l = action.leave;
+      const id = `lv${(e.leaves?.length ?? 0) + 1}-${l.start}`;
+      return {
+        ...e,
+        leaves: [...(e.leaves ?? []), { ...l, id, by, at: today }],
+        history: log(`บันทึก${LEAVE_LABEL[l.type]} ${dateRange(l.start, l.end)}${l.note ? `: ${l.note}` : ""}`),
+      };
+    }
+    case "cancelLeave": {
+      const l = e.leaves?.find((x) => x.id === action.id);
+      if (!l) return e;
+      return { ...e, leaves: e.leaves?.filter((x) => x.id !== l.id), history: log(`ยกเลิก${LEAVE_LABEL[l.type]} ${dateRange(l.start, l.end)}`) };
+    }
   }
 }
 
@@ -89,6 +107,8 @@ export function employeeMessage(action: EmployeeAction, e: Employee, managers: R
     case "terminate": return `เลิกจ้าง${name}แล้ว ปิดบัญชีลงเวลาแล้ว`;
     case "resendPin": return `ส่งลิงก์ตั้ง PIN ไปที่ ${e.email} อีกครั้งแล้ว`;
     case "editShift": return `บันทึกกะใหม่ของ${name}แล้ว มีผลตั้งแต่พรุ่งนี้`;
+    case "addLeave": return `บันทึก${LEAVE_LABEL[action.leave.type]}ของ${name}แล้ว`;
+    case "cancelLeave": return `ยกเลิกวันลาของ${name}แล้ว`;
   }
 }
 
