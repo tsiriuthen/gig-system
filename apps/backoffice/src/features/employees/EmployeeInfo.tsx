@@ -159,7 +159,7 @@ export function TermsTable({ employee: e, sites, positions }: { employee: Employ
   );
 }
 
-export function EmployeeHistory({ employee }: { employee: Employee }) {
+export function EmployeeHistory({ employee }: { employee: Pick<Employee, "history"> }) {
   return (
     <ol className="space-y-3">
       {[...employee.history].reverse().map((h, i) => (
