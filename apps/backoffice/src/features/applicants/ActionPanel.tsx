@@ -272,7 +272,7 @@ export function ActionPanel({
           <p>รหัสพนักงาน <span className="font-semibold tabular-nums">{ap.employeeCode}</span> · ส่งอีเมลลิงก์ตั้ง PIN แล้ว</p>
         </Box>
         {ap.employment && <Summary employment={ap.employment} ctx={ctx} />}
-        {canHire(ctx.role) && <a className="btn btn-outline btn-sm" href={`/employees/${ap.employeeCode}`}>ดูข้อมูลพนักงาน</a>}
+        <a className="btn btn-outline btn-sm" href={`/employees/${ap.employeeCode}`}>ดูข้อมูลพนักงาน</a>
       </div>
     );
   }

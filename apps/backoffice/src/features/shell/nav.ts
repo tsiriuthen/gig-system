@@ -28,7 +28,8 @@ export interface NavItem {
 export const NAV_ITEMS: NavItem[] = [
   { key: "dashboard", label: "Dashboard", href: "/", icon: DashboardIcon, roles: ["admin", "hr", "manager"] },
   { key: "applicants", label: "ใบสมัคร", href: "/applicants", icon: ApplicantIcon, roles: ["admin", "hr", "manager"] },
-  { key: "employees", label: "พนักงาน", href: "/employees", icon: PeopleIcon, roles: ["admin", "hr"] },
+  // Managers see their own sites read-only and approve term requests there (employees.md, OQ-9).
+  { key: "employees", label: "พนักงาน", href: "/employees", icon: PeopleIcon, roles: ["admin", "hr", "manager"] },
   { key: "offsite", label: "คำขอนอกสถานที่", href: "/offsite", icon: PinIcon, roles: ["admin", "hr", "manager"] },
   { key: "time-entries", label: "รายการลงเวลา", href: "/time-entries", icon: ClockIcon, roles: ["admin", "hr", "manager"] },
   { key: "shifts", label: "กะงาน", href: "/shifts", icon: CalendarIcon, roles: ["admin", "hr"] },
