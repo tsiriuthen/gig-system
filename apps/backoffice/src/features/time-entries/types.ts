@@ -58,6 +58,8 @@ export interface TimeEntry {
   out?: string;
   outMethod?: Method;
   breaks: Break[];
+  /** The times as clocked, kept when the entry is adjusted (reports.md: actual vs adjusted hours). */
+  original?: { in: string; out?: string };
   status: EntryStatus;
   pending?: EntryPending;
   /** Closed by a scan at another site (`site_switch_without_clock_out`). */

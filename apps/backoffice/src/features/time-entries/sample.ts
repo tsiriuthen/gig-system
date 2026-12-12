@@ -92,6 +92,7 @@ export const TIME_ENTRIES: TimeEntry[] = [
   entry(11, P.wipa, {
     siteId: "siam", date: ago(2), shift: { start: "10:00", end: "16:00" },
     in: "10:00", inMethod: "manual", out: "16:00", outMethod: "manual", breaks: [{ start: "13:00", end: "13:30" }], status: "edited",
+    original: { in: "09:58", out: "16:06" },
     history: [{ at: ago(1), by: HR, text: "ปรับเวลา 09:58–16:06 เป็น 10:00–16:00", reason: "ปรับเป็นเลขกลม" }],
   }),
   // Offsite request turned down; fixable here (R6-Q3).
