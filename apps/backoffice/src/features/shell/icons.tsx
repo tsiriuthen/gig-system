@@ -69,3 +69,9 @@ export const ChevronRightIcon = (p: P) => (
 export const UserCogIcon = (p: P) => (
   <Icon {...p}><circle cx="10" cy="8" r="4" /><path d="M3 20c0-3.5 3-6 7-6 1 0 2 .2 2.8.5" /><circle cx="18" cy="17" r="2.2" /><path d="M18 13.5v1.3M18 19.2v1.3M21.5 17h-1.3M15.8 17h-1.3M20.5 14.5l-.9.9M16.4 18.6l-.9.9M20.5 19.5l-.9-.9M16.4 15.4l-.9-.9" /></Icon>
 );
+export const XIcon = (p: P) => (
+  <Icon {...p}><path d="M6 6l12 12M18 6L6 18" /></Icon>
+);
+export const ExpandIcon = (p: P) => (
+  <Icon {...p}><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7" /></Icon>
+);

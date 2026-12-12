@@ -5,15 +5,8 @@ import { DayPicker } from "react-day-picker";
 import { th } from "react-day-picker/locale";
 import { CalendarIcon, ChevronLeftIcon, ChevronRightIcon } from "../shell/icons";
 import { addDays, thaiDate } from "./thaiDate";
-import "./DateNav.css";
-
-const MONTHS = ["มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน", "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"];
-
-const toDate = (iso: string) => {
-  const [y, m, d] = iso.split("-").map(Number);
-  return new Date(y, m - 1, d);
-};
-const toIso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+import "../shell/date-picker.css";
+import { thaiCaption, toDate, toIso } from "../shell/calendar";
 
 /** Step a day back or forward, pick any past date from a month calendar, or jump back to today. No future dates. */
 export function DateNav({
@@ -73,7 +66,7 @@ export function DateNav({
               today={toDate(today)}
               endMonth={toDate(today)}
               disabled={{ after: toDate(today) }}
-              formatters={{ formatCaption: (m) => `${MONTHS[m.getMonth()]} ${m.getFullYear() + 543}` }}
+              formatters={{ formatCaption: thaiCaption }}
               onSelect={(d) => { if (d) { onChange?.(toIso(d)); setOpen(false); } }}
               footer={
                 <div className="flex justify-end">
