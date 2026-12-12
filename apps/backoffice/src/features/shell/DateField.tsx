@@ -10,7 +10,7 @@ import "./date-picker.css";
 
 /** A date input that opens the same Thai month calendar as the Dashboard (Buddhist year). Value is "YYYY-MM-DD" or "". */
 export function DateField({
-  value, onChange, label, min, max, today, invalid = false, align = "left", placeholder = "เลือกวันที่", initialOpen = false,
+  value, onChange, label, min, max, today, invalid = false, align = "left", placeholder = "เลือกวันที่", size, clearLabel, initialOpen = false,
 }: {
   value: string;
   onChange: (iso: string) => void;
@@ -24,6 +24,10 @@ export function DateField({
   /** Which edge the calendar lines up with; use "right" for a field on the right of a row. */
   align?: "left" | "right";
   placeholder?: string;
+  /** "sm" to line up with other small filter fields. */
+  size?: "sm";
+  /** Adds a button under the calendar that clears the value, e.g. "ทุกวัน". */
+  clearLabel?: string;
   /** Stories only. */
   initialOpen?: boolean;
 }) {
@@ -46,6 +50,8 @@ export function DateField({
     return () => { document.removeEventListener("mousedown", onDown); document.removeEventListener("keydown", onKey, true); };
   }, [open]);
 
+  // "วันนี้" only when today may be picked.
+  const todayOk = !!today && (!min || today >= min) && (!max || today <= max);
   const disabled = [...(min ? [{ before: toDate(min) }] : []), ...(max ? [{ after: toDate(max) }] : [])];
 
   return (
@@ -53,7 +59,7 @@ export function DateField({
       <button
         ref={button}
         type="button"
-        className={`input w-full justify-start gap-2 text-left ${invalid ? "input-error" : ""}`}
+        className={`input w-full justify-start gap-2 text-left ${size === "sm" ? "input-sm" : ""} ${invalid ? "input-error" : ""}`}
         aria-label={`${label}${value ? ` ${thaiDate(value)}` : ""}`}
         aria-haspopup="dialog"
         aria-expanded={open}
@@ -78,6 +84,16 @@ export function DateField({
             disabled={disabled}
             formatters={{ formatCaption: thaiCaption }}
             onSelect={(d) => { if (d) { onChange(toIso(d)); setOpen(false); button.current?.focus(); } }}
+            footer={(todayOk || (clearLabel && value)) && (
+              <div className="flex justify-end gap-1">
+                {clearLabel && value && (
+                  <button type="button" className="btn btn-ghost btn-sm" onClick={() => { onChange(""); setOpen(false); button.current?.focus(); }}>{clearLabel}</button>
+                )}
+                {todayOk && (
+                  <button type="button" className="btn btn-ghost btn-sm text-primary" onClick={() => { onChange(today); setOpen(false); button.current?.focus(); }}>วันนี้</button>
+                )}
+              </div>
+            )}
           />
         </div>
       )}
