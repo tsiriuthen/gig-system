@@ -6,40 +6,47 @@ from django.db import transaction
 
 from recruitment.models import District, Province, Subdistrict
 
-SAMPLE = Path(__file__).resolve().parents[2] / "fixtures" / "sample_address.json"
+DEFAULT = Path(__file__).resolve().parents[2] / "fixtures" / "thai_address.json"
 
 
 class Command(BaseCommand):
     help = (
         "Load provinces, districts and subdistricts from a JSON file shaped like "
         "[{id, name, districts: [{id, name, subdistricts: [{id, name, zipcode}]}]}]. "
-        "Without a path, loads the sample: all 77 provinces, districts for 4 of them."
+        "Without a path, loads every province, district and subdistrict in Thailand "
+        "(fixtures/thai_address.json). Existing codes are updated, so it is safe to run again."
     )
 
     def add_arguments(self, parser):
-        parser.add_argument("path", nargs="?", default=str(SAMPLE))
+        parser.add_argument("path", nargs="?", default=str(DEFAULT))
 
     @transaction.atomic
     def handle(self, path, **options):
         try:
-            provinces = json.loads(Path(path).read_text(encoding="utf-8"))
+            data = json.loads(Path(path).read_text(encoding="utf-8"))
         except (OSError, ValueError) as error:
             raise CommandError(f"Cannot read {path}: {error}") from error
 
-        counts = [0, 0, 0]
-        for p in provinces:
-            province, _ = Province.objects.update_or_create(code=p["id"], defaults={"name": p["name"]})
-            counts[0] += 1
+        provinces, districts, subdistricts = [], [], []
+        for p in data:
+            provinces.append(Province(code=p["id"], name=p["name"]))
             for d in p.get("districts", []):
-                district, _ = District.objects.update_or_create(
-                    code=d["id"], defaults={"name": d["name"], "province": province}
-                )
-                counts[1] += 1
+                districts.append(District(code=d["id"], name=d["name"], province_id=p["id"]))
                 for s in d.get("subdistricts", []):
-                    Subdistrict.objects.update_or_create(
-                        code=s["id"], defaults={"name": s["name"], "zipcode": s["zipcode"], "district": district}
+                    subdistricts.append(
+                        Subdistrict(code=s["id"], name=s["name"], zipcode=s["zipcode"], district_id=d["id"])
                     )
-                    counts[2] += 1
+
+        def upsert(model, rows, fields):
+            model.objects.bulk_create(
+                rows, batch_size=500, update_conflicts=True, unique_fields=["code"], update_fields=fields
+            )
+
+        upsert(Province, provinces, ["name"])
+        upsert(District, districts, ["name", "province"])
+        upsert(Subdistrict, subdistricts, ["name", "zipcode", "district"])
         self.stdout.write(
-            self.style.SUCCESS(f"Loaded {counts[0]} provinces, {counts[1]} districts, {counts[2]} subdistricts")
+            self.style.SUCCESS(
+                f"Loaded {len(provinces)} provinces, {len(districts)} districts, {len(subdistricts)} subdistricts"
+            )
         )

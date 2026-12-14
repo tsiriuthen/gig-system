@@ -1,5 +1,9 @@
+import hashlib
+import json
+
 from django.db.models import Prefetch
 from django.utils.cache import patch_cache_control
+from django.utils.http import parse_etags, quote_etag
 from rest_framework import status
 from rest_framework.decorators import api_view, authentication_classes, throttle_classes
 from rest_framework.response import Response
@@ -37,7 +41,8 @@ def address(request):
     """Every province, with its districts and subdistricts, for the address pickers.
 
     One request for the whole tree: the form filters it locally as the applicant types.
-    The list changes rarely, so browsers may keep it for a day.
+    Browsers keep it and check back each time with the ETag; while the list is the same
+    the answer is an empty 304, and after `load_address` they get the new list at once.
     """
     provinces = Province.objects.prefetch_related(
         Prefetch(
@@ -62,8 +67,13 @@ def address(request):
         }
         for p in provinces
     ]
-    response = Response(data)
-    patch_cache_control(response, public=True, max_age=60 * 60 * 24)
+    etag = quote_etag(hashlib.sha256(json.dumps(data, ensure_ascii=False).encode()).hexdigest()[:32])
+    if etag in parse_etags(request.headers.get("If-None-Match", "")):
+        response = Response(status=status.HTTP_304_NOT_MODIFIED)
+    else:
+        response = Response(data)
+    response["ETag"] = etag
+    patch_cache_control(response, public=True, no_cache=True)
     return response
 
 

@@ -10,9 +10,16 @@ def clear_throttle_cache():
     cache.clear()
 
 
+@pytest.fixture(scope="session")
+def django_db_setup(django_db_setup, django_db_blocker):
+    """Load every province, district and subdistrict once; each test's changes roll back."""
+    with django_db_blocker.unblock():
+        call_command("load_address", verbosity=0)
+
+
 @pytest.fixture
 def address(db):
-    call_command("load_address", verbosity=0)
+    """The full address list, loaded once per test session by django_db_setup."""
 
 
 @pytest.fixture

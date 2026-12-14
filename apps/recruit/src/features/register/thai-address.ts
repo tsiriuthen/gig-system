@@ -95,8 +95,8 @@ const DETAILED: Province[] = [
         id: "1047",
         name: "บางนา",
         subdistricts: [
-          { id: "104701", name: "บางนาเหนือ", zipcode: "10260" },
-          { id: "104702", name: "บางนาใต้", zipcode: "10260" },
+          { id: "104702", name: "บางนาเหนือ", zipcode: "10260" },
+          { id: "104703", name: "บางนาใต้", zipcode: "10260" },
         ],
       },
     ],
