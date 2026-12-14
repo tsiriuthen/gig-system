@@ -17,4 +17,5 @@ urlpatterns = [
     path("api/backoffice/time-entries/", include("attendance.entries_urls")),
     path("api/backoffice/sites/", include("recruitment.sites_urls")),
     path("api/backoffice/settings/", include("employees.master_urls")),
+    path("api/backoffice/payroll/", include("attendance.payroll_urls")),
 ]

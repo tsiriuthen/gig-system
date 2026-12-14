@@ -33,6 +33,7 @@ class EntryError(APIException):
         "status_changed": "รายการนี้ถูกเปลี่ยนไปแล้ว โหลดใหม่เพื่อดูสถานะล่าสุด",
         "own_entry": "รายการของตัวเองต้องให้ผู้บริหารคนอื่นในทีมหรือ HR อนุมัติ",
         "reason_required": "ใส่เหตุผล",
+        "locked": "อนุมัติค่าแรงเดือนนี้แล้ว รายการถูกล็อก ให้แอดมินยกเลิกการอนุมัติก่อน",
         "invalid_time": "ใส่เวลาเข้าและออกแบบ HH:MM และเวลาออกต้องไม่เท่ากับเวลาเข้า",
     }
 
@@ -106,6 +107,10 @@ def _check_editable(e: TimeEntry) -> None:
         raise EntryError("offsite_pending", http.HTTP_409_CONFLICT)
     if e.status not in EDITABLE:
         raise EntryError("status_changed", http.HTTP_409_CONFLICT)
+    from attendance.payroll import is_locked  # payroll imports this module
+
+    if is_locked(e):
+        raise EntryError("locked", http.HTTP_409_CONFLICT)
 
 
 def _at(day, hm: str) -> datetime:

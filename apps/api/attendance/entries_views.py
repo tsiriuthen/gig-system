@@ -8,7 +8,7 @@ from rest_framework.decorators import api_view
 from rest_framework.response import Response
 
 from accounts.authentication import staff
-from attendance import entries, services
+from attendance import entries, payroll, services
 from attendance.models import TimeEntry
 from recruitment.models import Site
 from recruitment.services import bangkok_today
@@ -64,7 +64,7 @@ def data(e: TimeEntry, profile) -> dict:
 @api_view(["GET"])
 def entry_list(request):
     """`{entries, late_thresholds, locked_months}`: the last 92 days, plus older entries still
-    waiting. Locked months come with payroll; until then nothing is locked."""
+    waiting. Locked months are those with an approved pay document (payroll.md)."""
     profile = staff(request)
     services.close_overdue()
     since = bangkok_today() - timedelta(days=DAYS_BACK)
@@ -73,7 +73,7 @@ def entry_list(request):
     return Response({
         "entries": [data(e, profile) for e in rows.distinct().order_by("-clock_in_at")],
         "late_thresholds": {s.code: s.late_after_minutes for s in Site.objects.all()},
-        "locked_months": {},
+        "locked_months": payroll.locked_months(),
     })
 
 
