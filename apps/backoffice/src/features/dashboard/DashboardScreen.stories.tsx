@@ -5,6 +5,14 @@ import { DashboardScreen } from "./DashboardScreen";
 import { BUSY_ENTRIES, HR_TASKS, MANAGER_TASKS, SIAM_ENTRIES, SMALL_ENTRIES, YESTERDAY_ENTRIES } from "./sample";
 import { NOW, SITES, TODAY, YESTERDAY } from "../sample-data";
 import { DesktopFrame } from "../../storybook/frames";
+import { EMPLOYEES } from "../employees/sample";
+import { withLeaves } from "./leave";
+
+// Time entries plus the leave recorded on each employee, as the API will send them.
+const SMALL_TODAY_ENTRIES = withLeaves(SMALL_ENTRIES, EMPLOYEES, TODAY);
+const SIAM_TODAY_ENTRIES = withLeaves(SIAM_ENTRIES, EMPLOYEES, TODAY);
+const YESTERDAY_LEAVE_ENTRIES = withLeaves(YESTERDAY_ENTRIES, EMPLOYEES, YESTERDAY);
+
 
 const meta = {
   title: "Backoffice/Dashboard",
@@ -20,7 +28,7 @@ const meta = {
     today: TODAY,
     now: NOW,
     tasks: HR_TASKS,
-    entries: SMALL_ENTRIES,
+    entries: SMALL_TODAY_ENTRIES,
     onSiteChange: fn(),
     onDateChange: fn(),
     onRetry: fn(),
@@ -33,7 +41,7 @@ type Story = StoryObj<typeof meta>;
 
 function WithDateState(args: ComponentProps<typeof DashboardScreen>) {
   const [date, setDate] = useState(args.date);
-  const entries = date === TODAY ? SMALL_ENTRIES : date === YESTERDAY ? YESTERDAY_ENTRIES : [];
+  const entries = date === TODAY ? SMALL_TODAY_ENTRIES : date === YESTERDAY ? YESTERDAY_LEAVE_ENTRIES : [];
   return <DashboardScreen {...args} date={date} entries={entries} onDateChange={setDate} />;
 }
 
@@ -44,10 +52,10 @@ export const HrAllSites: Story = {};
 export const DateNavigation: Story = { render: (args) => <WithDateState {...args} /> };
 
 /** เปิดปฏิทิน: ชื่อเดือนภาษาไทย ปี พ.ศ. วันหลังวันนี้กดไม่ได้ */
-export const CalendarOpen: Story = { args: { date: YESTERDAY, entries: YESTERDAY_ENTRIES, calendarOpen: true } };
+export const CalendarOpen: Story = { args: { date: YESTERDAY, entries: YESTERDAY_LEAVE_ENTRIES, calendarOpen: true } };
 
 /** ดูย้อนหลัง: วันที่จบไปแล้ว ไม่มีคนทำงานอยู่ "ยังไม่มา" กลายเป็น "ขาดงาน" */
-export const PastDay: Story = { args: { date: YESTERDAY, entries: YESTERDAY_ENTRIES } };
+export const PastDay: Story = { args: { date: YESTERDAY, entries: YESTERDAY_LEAVE_ENTRIES } };
 
 /** ย้อนหลังไปวันที่ไม่มีกะ */
 export const PastDayNoShifts: Story = { args: { date: "2026-11-30", entries: [] } };
@@ -83,7 +91,7 @@ export const NoSearchResults: Story = { args: { initialQuery: "วิชัย" 
 
 /** ผู้บริหารที่ดูแล 2 สาขา ดูสาขาสยาม */
 export const ManagerTwoSites: Story = {
-  args: { role: "manager", userName: "ปกรณ์ มีสุข", sites: SITES.slice(0, 2), siteId: "siam", entries: SIAM_ENTRIES, tasks: MANAGER_TASKS },
+  args: { role: "manager", userName: "ปกรณ์ มีสุข", sites: SITES.slice(0, 2), siteId: "siam", entries: SIAM_TODAY_ENTRIES, tasks: MANAGER_TASKS },
 };
 
 /** แอดมิน */
@@ -96,7 +104,7 @@ export const NothingPending: Story = { args: { tasks: [] } };
 export const EveryoneOnTime: Story = {
   args: {
     tasks: [],
-    entries: SMALL_ENTRIES.map((e) =>
+    entries: SMALL_TODAY_ENTRIES.map((e) =>
       e.status === "late" || e.status === "not_arrived" || e.status === "offsite_pending"
         ? { ...e, status: "working" as const, clockIn: `${String(Number(e.shift.slice(0, 2)) - 1).padStart(2, "0")}:55` }
         : e,

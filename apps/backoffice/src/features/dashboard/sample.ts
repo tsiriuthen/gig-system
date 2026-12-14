@@ -24,7 +24,10 @@ const t = ({ name, ...rest }: Omit<TodayEntry, "firstName" | "lastName"> & { nam
   return { ...rest, firstName, lastName };
 };
 
-/** A small morning at สาขาสยาม and สาขาอารีย์, 10:42. */
+/**
+ * A small morning at สาขาสยาม and สาขาอารีย์, 10:42, as the time entries show it.
+ * EMP-0015 has not clocked in: pass through `withLeaves` to see her sick leave from the employee data.
+ */
 export const SMALL_ENTRIES: TodayEntry[] = [
   t({ id: "1", code: "EMP-0142", name: "สมชาย ใจดี", siteName: "สาขาสยาม", shift: "09:00–18:00", clockIn: "08:52", status: "working" }),
   t({ id: "2", code: "EMP-0157", name: "มาลี สายทอง", siteName: "สาขาสยาม", shift: "09:00–18:00", clockIn: "09:14", status: "late" }),
@@ -34,7 +37,7 @@ export const SMALL_ENTRIES: TodayEntry[] = [
   t({ id: "6", code: "EMP-0180", name: "กมล ศรีวัฒน์", siteName: "สาขาอารีย์", shift: "09:00–18:00", clockIn: "09:05", status: "offsite_pending" }),
   t({ id: "7", code: "EMP-0184", name: "ณัฐวุฒิ พึ่งบุญ", siteName: "สาขาอารีย์", shift: "10:00–19:00", clockIn: "10:21", status: "late" }),
   t({ id: "8", code: "EMP-0190", name: "สุดา บุญมี", siteName: "สาขาอารีย์", shift: "10:00–19:00", clockIn: "09:48", status: "working" }),
-  t({ id: "9", code: "EMP-0015", name: "สุนันทา มีชัย", siteName: "สาขาสยาม", shift: "09:00–18:00", status: "on_leave", leave: "sick" }),
+  t({ id: "9", code: "EMP-0015", name: "สุนันทา มีชัย", siteName: "สาขาสยาม", shift: "09:00–18:00", status: "not_arrived" }),
 ];
 
 /** สาขาสยาม only: the same morning seen by its manager. */
@@ -77,5 +80,5 @@ export const YESTERDAY_ENTRIES: TodayEntry[] = [
   t({ id: "y6", code: "EMP-0180", name: "กมล ศรีวัฒน์", siteName: "สาขาอารีย์", shift: "09:00–18:00", clockIn: "09:00", clockOut: "17:55", status: "offsite_pending" }),
   t({ id: "y7", code: "EMP-0184", name: "ณัฐวุฒิ พึ่งบุญ", siteName: "สาขาอารีย์", shift: "10:00–19:00", clockIn: "10:05", clockOut: "19:02", status: "clocked_out" }),
   t({ id: "y8", code: "EMP-0190", name: "สุดา บุญมี", siteName: "สาขาอารีย์", shift: "10:00–19:00", clockIn: "09:51", clockOut: "19:00", status: "clocked_out" }),
-  t({ id: "y9", code: "EMP-0015", name: "สุนันทา มีชัย", siteName: "สาขาสยาม", shift: "09:00–18:00", status: "on_leave", leave: "personal" }),
+  t({ id: "y9", code: "EMP-0015", name: "สุนันทา มีชัย", siteName: "สาขาสยาม", shift: "09:00–18:00", status: "not_arrived" }),
 ];

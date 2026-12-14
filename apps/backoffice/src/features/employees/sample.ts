@@ -104,7 +104,8 @@ export const EMPLOYEES: Employee[] = [
       { id: "lv1", type: "personal", start: "2026-03-17", end: "2026-03-17", note: "ทำบัตรประชาชน", by: HR, at: "2026-03-10" },
       { id: "lv2", type: "sick", start: "2026-09-08", end: "2026-09-09", note: "มีใบรับรองแพทย์", by: HR, at: "2026-09-10" },
       { id: "lv3", type: "vacation", start: "2026-10-12", end: "2026-10-14", by: HR, at: "2026-10-01" },
-      { id: "lv4", type: "vacation", start: inDays(2), end: inDays(2), note: "กลับต่างจังหวัด", by: HR, at: ago(5) },
+      { id: "lv4", type: "sick", start: ago(1), end: TODAY, note: "ไข้หวัด แจ้งหัวหน้าสาขาทางโทรศัพท์", by: HR, at: ago(1) },
+      { id: "lv5", type: "vacation", start: inDays(2), end: inDays(2), note: "กลับต่างจังหวัด", by: HR, at: ago(5) },
     ],
   }),
   permanent("EMP-0021", "อำนาจ", "ศรีสวัสดิ์", "นาจ", 9, "thonglor", "kitchen", {
