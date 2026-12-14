@@ -9,6 +9,7 @@ import { DAY_LABELS } from "../applicants/types";
 import { addDays, thaiDate, thaiShortDate } from "../dashboard/thaiDate";
 import { applyEmployeeAction, employeeMessage, type EmployeeAction } from "../employees/actions";
 import type { NewLeave } from "../employees/LeaveSection";
+import { useApiAction } from "../shell/useApiAction";
 import { LeaveDialog } from "./LeaveDialog";
 import {
   LEAVE_LABEL, TYPE_LABEL, fullName, leaveOn, timeLabel, weekday, worksOn,
@@ -40,7 +41,10 @@ export interface ShiftsScreenProps {
   initialConfirmCancel?: boolean;
   showErrors?: boolean;
   /** Leave recorded or cancelled from this page (R11-Q1). */
-  onAction?: (code: string, action: EmployeeAction) => void;
+  /** Stories: the failure message an action showed. */
+  initialError?: string;
+  /** A promise means the API does it and resolves with the employee as saved; otherwise it applies here (stories). */
+  onAction?: (code: string, action: EmployeeAction) => void | Promise<Employee>;
   onSiteChange?: (siteId: SiteSelection) => void;
   onRetry?: () => void;
   onSignOut?: () => void;
@@ -64,9 +68,16 @@ function cellOf(e: Employee, date: string): Cell {
 export function ShiftsScreen({
   role, userName, sites, siteId, today, employees, badges = {}, state = "ready", initialWeek, initialQuery = "", initialFilter = "all",
   employeeHref = (code) => `/employees/${code}`, initialOpen, initialLeaveDraft, initialConfirmCancel, showErrors,
-  onAction, onSiteChange, onRetry, onSignOut,
+  initialError, onAction, onSiteChange, onRetry, onSignOut,
 }: ShiftsScreenProps) {
   const [list, setList] = useState(employees);
+  // Employees loaded by the page after the first render replace the list.
+  const [given, setGiven] = useState(employees);
+  if (given !== employees) {
+    setGiven(employees);
+    setList(employees);
+  }
+  const { busy, failure, track } = useApiAction(initialError);
   const [open, setOpen] = useState(initialOpen);
   const [preset, setPreset] = useState(true);
   const [toast, setToast] = useState("");
@@ -78,13 +89,20 @@ export function ShiftsScreen({
     return () => clearTimeout(t);
   }, [toast]);
 
-  const run = (code: string, action: EmployeeAction) => {
+  const run = async (code: string, action: EmployeeAction) => {
     const e = list.find((x) => x.code === code);
     if (!e) return;
-    setList(list.map((x) => (x.code === code ? applyEmployeeAction(x, action, userName, today, { sites, positions: [], rates: [] }) : x)));
+    const pending = onAction?.(code, action);
+    if (pending) {
+      // The dialog stays open when the API refuses it.
+      const next = await track(pending);
+      if (!next) return;
+      setList((l) => l.map((x) => (x.code === code ? next : x)));
+    } else {
+      setList((l) => l.map((x) => (x.code === code ? applyEmployeeAction(x, action, userName, today, { sites, positions: [], rates: [] }) : x)));
+    }
     setToast(employeeMessage(action, e, {}));
     close();
-    onAction?.(code, action);
   };
   const openEmployee = open && list.find((x) => x.code === open.code);
   const [start, setStart] = useState(weekStart(initialWeek ?? today));
@@ -113,7 +131,7 @@ export function ShiftsScreen({
   const weekLabel = `${thaiShortDate(start)} – ${thaiShortDate(end)} ${Number(end.slice(0, 4)) + 543}`;
 
   return (
-    <div className="relative h-full">
+    <div className={`relative h-full ${busy ? "pointer-events-none cursor-wait" : ""}`} aria-busy={busy}>
       <AppShell
         role={role}
         userName={userName}
@@ -279,9 +297,13 @@ export function ShiftsScreen({
         />
       )}
 
-      {toast && (
+      {(toast || failure) && (
         <div className="toast toast-start absolute z-50">
-          <div role="status" className="alert alert-success text-sm shadow-lg">{toast}</div>
+          {failure ? (
+            <div role="alert" className="alert alert-error text-sm shadow-lg">{failure}</div>
+          ) : (
+            <div role="status" className="alert alert-success text-sm shadow-lg">{toast}</div>
+          )}
         </div>
       )}
     </div>

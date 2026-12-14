@@ -95,3 +95,6 @@ export const Admin: Story = { args: { role: "admin", userName: "ธนา ผู
 export const Loading: Story = { args: { state: "loading" } };
 
 export const LoadError: Story = { args: { state: "error" } };
+
+/** API ไม่รับ เช่น ชื่อซ้ำกับสาขาที่เพิ่งเพิ่ม: ฟอร์มยังเปิดอยู่ */
+export const SaveFailed: Story = { args: { initialSelected: "ari", initialMode: "edit", initialError: "มีสาขาชื่อนี้แล้ว" } };

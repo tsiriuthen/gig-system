@@ -6,6 +6,7 @@ import { PlusIcon, RefreshIcon, SearchIcon, UserMinusIcon } from "../shell/icons
 import { IconButton } from "../shell/IconButton";
 import type { NavKey, Role } from "../shell/nav";
 import { thaiDate } from "../dashboard/thaiDate";
+import { useApiAction } from "../shell/useApiAction";
 import { mapsUrl } from "../offsite/types";
 import { HOURS_LABELS, ShiftFields } from "../employees/ShiftFields";
 import { EmployeeHistory } from "../employees/EmployeeInfo";
@@ -19,6 +20,13 @@ import {
 export type SiteMode = "view" | "edit" | "new";
 export type SiteConfirm = "close" | { remove: string };
 export type SiteShow = "open" | "closed" | "all";
+
+/** What the API answers after an action: the site as saved, and who can now join a team. */
+export interface SiteSaved {
+  site: SiteInfo;
+  stationCount: number;
+  candidates: ManagerCandidate[];
+}
 
 export interface SitesScreenProps {
   role: Role;
@@ -41,7 +49,10 @@ export interface SitesScreenProps {
   initialConfirm?: SiteConfirm;
   initialAddingManager?: boolean;
   showErrors?: boolean;
-  onAction?: (siteId: string, action: SiteAction) => void;
+  /** Stories: the failure message an action showed. */
+  initialError?: string;
+  /** A promise means the API does it; otherwise the action applies here (stories). */
+  onAction?: (siteId: string, action: SiteAction) => void | Promise<SiteSaved>;
   onSiteChange?: (siteId: SiteSelection) => void;
   onRetry?: () => void;
   onSignOut?: () => void;
@@ -78,11 +89,22 @@ const newId = (taken: string[]) => {
 export function SitesScreen({
   role, userName, sites, siteId, today, siteInfos, employees, candidates, stationCounts, badges = {}, state = "ready",
   initialSelected, initialQuery = "", initialShow = "all", initialMode = "view", initialDraft, initialConfirm, initialAddingManager = false, showErrors = false,
-  onAction, onSiteChange, onRetry, onSignOut,
+  initialError, onAction, onSiteChange, onRetry, onSignOut,
 }: SitesScreenProps) {
   const [list, setList] = useState(siteInfos);
   const [stations, setStations] = useState(stationCounts);
+  const [people, setPeople] = useState(candidates);
   const [selected, setSelected] = useState(initialSelected ?? (siteId !== "all" ? siteId : siteInfos[0]?.id));
+  // Data loaded by the page after the first render replaces what is shown.
+  const [given, setGiven] = useState({ siteInfos, stationCounts, candidates });
+  if (given.siteInfos !== siteInfos || given.stationCounts !== stationCounts || given.candidates !== candidates) {
+    setGiven({ siteInfos, stationCounts, candidates });
+    setList(siteInfos);
+    setStations(stationCounts);
+    setPeople(candidates);
+    if (!selected) setSelected(siteId !== "all" ? siteId : [...siteInfos].sort((a, b) => a.name.localeCompare(b.name, "th"))[0]?.id);
+  }
+  const { busy, failure, track } = useApiAction(initialError);
   const [mode, setMode] = useState<SiteMode>(initialMode);
   const [draft, setDraft] = useState<SiteDraft>(
     initialMode === "new" ? { ...EMPTY, ...initialDraft } : { ...(siteInfos.find((s) => s.id === selected) ? toDraft(siteInfos.find((s) => s.id === selected)!) : EMPTY), ...initialDraft },
@@ -110,14 +132,27 @@ export function SitesScreen({
     .sort((a, b) => Number(!!a.closed) - Number(!!b.closed) || a.name.localeCompare(b.name, "th"));
   const openCount = list.filter((s) => !s.closed).length;
   const staffOf = (id: string) => activeStaff(id, employees, today);
-  const person = (code: string) => candidates.find((c) => c.code === code);
+  const person = (code: string) => people.find((c) => c.code === code);
 
-  const run = (id: string, a: SiteAction) => {
-    setList((l) => applySiteAction(l, id, a, userName, today, candidates));
+  /** Resolves with the site's id once done (a new site's comes from the API), or undefined when it failed. */
+  const run = async (id: string, a: SiteAction): Promise<string | undefined> => {
+    const pending = onAction?.(id, a);
+    if (pending) {
+      const r = await track(pending);
+      if (!r) return undefined;
+      const s = r.site;
+      setList((l) => (l.some((x) => x.id === s.id) ? l.map((x) => (x.id === s.id ? s : x)) : [...l, s]));
+      setStations((n) => ({ ...n, [s.id]: r.stationCount }));
+      setPeople(r.candidates);
+      setToast(siteMessage(a, s, people));
+      setConfirm(undefined);
+      return s.id;
+    }
+    setList((l) => applySiteAction(l, id, a, userName, today, people));
     if (a.type === "close") setStations((s) => ({ ...s, [id]: 0 }));
-    setToast(siteMessage(a, list.find((s) => s.id === id), candidates));
+    setToast(siteMessage(a, list.find((s) => s.id === id), people));
     setConfirm(undefined);
-    onAction?.(id, a);
+    return id;
   };
 
   const choose = (id: string) => {
@@ -135,16 +170,18 @@ export function SitesScreen({
   const shown = tried ? errors : { name: "", location: "", days: "", time: "", late: "" };
   const parsed = parseLocation(draft.locationText);
 
-  const submit = () => {
+  const submit = async () => {
     setTried(true);
     if (hasErrors(errors)) return;
+    // The form stays open when the API refuses it.
     if (mode === "new") {
       const id = newId(list.map((s) => s.id));
-      run(id, { type: "create", id, draft });
-      setSelected(id);
+      const saved = await run(id, { type: "create", id, draft });
+      if (!saved) return;
+      setSelected(saved);
       setAdding(true);
     } else if (site) {
-      run(site.id, { type: "save", draft });
+      if (!(await run(site.id, { type: "save", draft }))) return;
     }
     setMode("view");
   };
@@ -206,7 +243,7 @@ export function SitesScreen({
   const detail = site && (() => {
     const staff = staffOf(site.id);
     const team = site.managers;
-    const free = candidates.filter((c) => !team.includes(c.code));
+    const free = people.filter((c) => !team.includes(c.code));
     const removing = confirm && typeof confirm === "object" ? confirm.remove : undefined;
     const lastOne = !site.closed && team.length === 1;
     return (
@@ -256,7 +293,7 @@ export function SitesScreen({
             <form
               aria-label="เพิ่มผู้บริหาร"
               className="mb-3 flex flex-wrap items-end gap-2 rounded-box border border-base-300 p-3"
-              onSubmit={(ev) => { ev.preventDefault(); if (pick) { run(site.id, { type: "addManager", code: pick }); setAdding(false); } }}
+              onSubmit={(ev) => { ev.preventDefault(); if (pick) void run(site.id, { type: "addManager", code: pick }).then((ok) => { if (ok) { setAdding(false); setPick(""); } }); }}
             >
               <label className="block min-w-64 flex-1 text-sm">
                 <span className="mb-1 block">เลือกจากพนักงานประจำ</span>
@@ -343,7 +380,7 @@ export function SitesScreen({
   })();
 
   return (
-    <div className="relative h-full">
+    <div className={`relative h-full ${busy ? "pointer-events-none cursor-wait" : ""}`} aria-busy={busy}>
       <AppShell
         role={role}
         userName={userName}
@@ -433,9 +470,13 @@ export function SitesScreen({
         )}
       </AppShell>
 
-      {toast && (
+      {(toast || failure) && (
         <div className="toast toast-start absolute z-50">
-          <div role="status" className="alert alert-success text-sm shadow-lg">{toast}</div>
+          {failure ? (
+            <div role="alert" className="alert alert-error text-sm shadow-lg">{failure}</div>
+          ) : (
+            <div role="status" className="alert alert-success text-sm shadow-lg">{toast}</div>
+          )}
         </div>
       )}
     </div>
