@@ -50,6 +50,7 @@ INSTALLED_APPS = [
     'recruitment',
     'accounts',
     'employees',
+    'stations',
 ]
 
 MIDDLEWARE = [
@@ -174,5 +175,7 @@ REST_FRAMEWORK = {
         'password_reset': env('PASSWORD_RESET_THROTTLE_RATE', default='5/hour'),
         # Timeclock sign-in tries per IP address, on top of the per-phone lockout.
         'timeclock_login': env('TIMECLOCK_LOGIN_THROTTLE_RATE', default='60/hour'),
+        # Station setup codes tried per IP address.
+        'station_register': env('STATION_REGISTER_THROTTLE_RATE', default='20/hour'),
     },
 }

@@ -1,3 +1,5 @@
+from datetime import time
+
 from django.db import models
 from django.db.models import Q
 
@@ -44,6 +46,10 @@ class Subdistrict(models.Model):
         return self.name
 
 
+def all_days():
+    return ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
+
+
 class Site(models.Model):
     """A place applicants can choose to work at. Only sites with `is_hiring` are offered."""
 
@@ -51,6 +57,11 @@ class Site(models.Model):
     name = models.CharField(max_length=100)
     area = models.CharField(max_length=200, help_text="District and province, e.g. ปทุมวัน กรุงเทพฯ")
     is_hiring = models.BooleanField(default=True)
+    # Opening hours (backoffice/sites.md). A closing time earlier than opening runs past midnight.
+    # Used to tell a station that is off at night from one that went down while the site is open.
+    open_days = models.JSONField(default=all_days, help_text="Day codes, e.g. [\"mon\", \"sat\"]")
+    opens_at = models.TimeField(default=time(10, 0))
+    closes_at = models.TimeField(default=time(22, 0))
 
     class Meta:
         ordering = ["id"]

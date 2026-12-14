@@ -102,6 +102,22 @@ Recruit: สมัครงาน
 
 `remember` เป็น true (ค่าเริ่มต้น): cookie อยู่ 30 วัน ถ้าเป็น false: cookie หมดเมื่อปิดเบราว์เซอร์ และหมดที่ API ใน 24 ชั่วโมง
 
+### เครื่อง Station
+
+อยู่ที่ `apps/api/stations/device.py` เครื่องที่ลงทะเบียนแล้วจำไว้ด้วย cookie `timeclock_station` (HttpOnly) ซึ่งต่ออายุทุกครั้งที่ขอ QR ใหม่
+
+| Method | Path | ใช้ทำอะไร |
+|---|---|---|
+| GET | `/api/timeclock/station/csrf/` | ตั้ง cookie `csrftoken` และส่ง token กลับ |
+| POST | `/api/timeclock/station/register/` | `{code}` จาก backoffice จะมีขีด ตัวพิมพ์เล็ก หรือเว้นวรรคก็ได้ ตอบ `{site, name}` |
+| GET | `/api/timeclock/station/me/` | เครื่องนี้ของสาขาไหน |
+| GET | `/api/timeclock/station/qr/` | `{token, expires_in: 30}` QR ใหม่ หน้า `/station` ขอทุก 30 วินาที ซึ่งนับเป็นสัญญาณให้ backoffice ด้วย |
+
+- ลงทะเบียนไม่ได้: 400 `invalid` (รหัสผิด ใช้ไปแล้ว หรือมีรหัสใหม่มาแทน) หรือ `expired` (เกิน 24 ชั่วโมง) ลองจาก IP เดียวกันได้ 20 ครั้งต่อชั่วโมง (`STATION_REGISTER_THROTTLE_RATE`)
+- `me/` และ `qr/`: 401 `not_registered` เมื่อเบราว์เซอร์นี้ยังไม่ได้ลงทะเบียน (หน้าเว็บพาไป `/station/setup`) 410 `revoked` เมื่อ HR ยกเลิกเครื่องแล้ว
+- QR token เซ็นด้วย `SECRET_KEY` ระบุเครื่องที่แสดง และใช้ได้ 30 วินาที `stations.services.read_qr` ใช้ตรวจตอนสแกน (ทำพร้อมการลงเวลา)
+- QR บนหน้าจอยังเป็นลายจำลองจาก token สแกนจริงไม่ได้ ต้องเพิ่มตัวสร้าง QR จริงตอนทำการสแกน
+
 ## Acceptance criteria
 
 - [ ] ไม่มีหน้าหรือ API ใดที่ให้คนทั่วไปสร้างบัญชีพนักงานเองได้
