@@ -21,6 +21,10 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
+/** "1101700203450" → "1-1017-00203-45-0", the way it is printed on the card. */
+export const formatIdCard = (id: string) =>
+  id.length === 13 ? `${id[0]}-${id.slice(1, 5)}-${id.slice(5, 10)}-${id.slice(10, 12)}-${id[12]}` : id;
+
 export const fullAddress = (a: Applicant["address"]) =>
   [a.line1, a.line2, a.subdistrict, a.district, a.province, a.zip].filter(Boolean).join(" ");
 
@@ -33,12 +37,14 @@ export function ApplicantInfo({ applicant: ap, sites, today, compact = false }: 
       <Section title="การติดต่อ">
         <Row label="เบอร์โทร"><span className="tabular-nums">{ap.phone}</span></Row>
         <Row label="อีเมล">{ap.email}</Row>
-        <Row label="LINE ID">{ap.lineId ?? none}</Row>
       </Section>
 
       {!compact && (
         <Section title="ข้อมูลส่วนตัว">
           <Row label="วันเกิด">{thaiDate(ap.birthDate)} <span className="text-muted">(อายุ {ageOn(ap.birthDate, today)} ปี)</span></Row>
+          <Row label="เลขบัตรประชาชน"><span className="tabular-nums">{formatIdCard(ap.idCard)}</span></Row>
+          <Row label="เชื้อชาติ / สัญชาติ">{ap.race} / {ap.nationality}</Row>
+          <Row label="ศาสนา">{ap.religion}</Row>
           <Row label="ที่อยู่">{fullAddress(ap.address)}</Row>
         </Section>
       )}
@@ -51,7 +57,7 @@ export function ApplicantInfo({ applicant: ap, sites, today, compact = false }: 
         </Row>
         <Row label="วันที่สะดวก">{ap.days.map((d) => DAY_LABELS[d]).join(" ")}</Row>
         <Row label="ช่วงเวลา">{ap.times.map((t) => TIME_SLOT_LABELS[t]).join(", ")}</Row>
-        <Row label="พาหนะส่วนตัว">{ap.hasVehicle ? "มี" : "ไม่มี"}</Row>
+        <Row label="พาหนะส่วนตัว">{ap.hasVehicle ? `มี${ap.vehicle ? ` (${ap.vehicle})` : ""}` : "ไม่มี"}</Row>
       </Section>
 
       <Section title="ประสบการณ์">

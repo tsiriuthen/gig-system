@@ -25,8 +25,17 @@ export const SITE_MANAGERS: Record<string, string> = {
 
 const ago = (days: number) => addDays(TODAY, -days);
 
+/** A checksum-valid Thai national ID for sample applicant n. */
+function sampleId(n: number) {
+  const first12 = `11037${String(1000000 + n * 4513).slice(0, 7)}`;
+  const sum = [...first12].reduce((s, d, i) => s + Number(d) * (13 - i), 0);
+  return first12 + ((11 - (sum % 11)) % 10);
+}
+
 const base = {
-  lineId: undefined as string | undefined,
+  race: "ไทย",
+  nationality: "ไทย",
+  religion: "พุทธ",
   hasVehicle: false,
   days: [0, 1, 2, 3, 4],
   times: ["morning", "afternoon"],
@@ -47,6 +56,7 @@ function a(
     phone: `08${String(10000000 + n * 7319).slice(0, 8)}`,
     email: `applicant${n}@example.com`,
     birthDate: `${1990 + (n % 12)}-0${1 + (n % 9)}-1${n % 9}`,
+    idCard: sampleId(n),
     address: { line1: `${10 + n}/3 ซอยพหลโยธิน ${n}`, subdistrict: "สามเสนใน", district: "พญาไท", province: "กรุงเทพมหานคร", zip: "10400" },
     preferredSites: ["siam"],
     appliedAt: ago(appliedDaysAgo),
@@ -63,15 +73,14 @@ const sent = (siteId: string, positionId: string, startIn: number, note?: string
 
 export const APPLICANTS: Applicant[] = [
   a(1, "มาลี", "สายทอง", "ลี", "reviewing", 3, 3, {
-    lineId: "malee.st",
     preferredSites: ["siam", "ari"],
     days: [4, 5, 6],
     times: ["afternoon", "evening"],
     experience: "เคยเป็นพนักงานเสิร์ฟร้านกาแฟ 1 ปี",
   }),
   a(2, "สมชาย", "ใจดี", "ชาย", "reviewing", 2, 2, {
-    lineId: "somchai.jd",
     hasVehicle: true,
+    vehicle: "รถจักรยานยนต์",
     preferredSites: ["siam"],
     experience: "แคชเชียร์ร้านสะดวกซื้อ 2 ปี ใช้ระบบ POS ได้",
   }),
@@ -85,10 +94,11 @@ export const APPLICANTS: Applicant[] = [
       { at: ago(1), by: "อรุณี แก้วใส", text: "ไม่อนุมัติ: สาขาทองหล่อรับผู้ช่วยครัวครบแล้ว ลองสาขาอื่น" },
     ],
   }),
-  a(4, "สุดา", "พรหมมา", "ดา", "reviewing", 0, 0, { preferredSites: ["ari"], times: ["morning"] }),
+  a(4, "สุดา", "พรหมมา", "ดา", "reviewing", 0, 0, { preferredSites: ["ari"], times: ["morning"], religion: "คริสต์" }),
   a(5, "ณัฐวุฒิ", "แก้วมณี", "นัท", "awaiting_approval", 4, 2, {
     preferredSites: ["siam"],
     hasVehicle: true,
+    vehicle: "รถยนต์",
     ...sent("siam", "server", 5, "ขอเริ่มหลังสอบปลายภาค"),
     history: [
       { at: ago(4), by: "ผู้สมัคร", text: "ส่งใบสมัครจาก Recruit" },

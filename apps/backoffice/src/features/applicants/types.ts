@@ -43,12 +43,20 @@ export interface Applicant {
   lastName: string;
   nickname?: string;
   phone: string;
-  lineId?: string;
   email: string;
   /** ISO date */
   birthDate: string;
+  /** 13 digits, no dashes. */
+  idCard: string;
+  /** เชื้อชาติ */
+  race: string;
+  /** สัญชาติ */
+  nationality: string;
+  religion: string;
   address: { line1: string; line2?: string; subdistrict: string; district: string; province: string; zip: string };
   hasVehicle: boolean;
+  /** What the vehicle is, when hasVehicle. */
+  vehicle?: string;
   /** Site ids the applicant picked, in their order. */
   preferredSites: string[];
   /** Indexes into DAY_LABELS. */

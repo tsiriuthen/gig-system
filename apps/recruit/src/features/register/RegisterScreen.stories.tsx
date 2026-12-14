@@ -14,8 +14,11 @@ const personal: Partial<RegisterValues> = {
   nickname: "มะลิ",
   phone: "0891234567",
   email: "malee.s@gmail.com",
-  lineId: "malee.st",
   birthDate: "2003-05-14",
+  idCard: "1103700123458",
+  race: "ไทย",
+  nationality: "ไทย",
+  religion: "พุทธ",
   addressLine1: "99/1 ซอยพหลโยธิน 5 ถนนพหลโยธิน",
   addressLine2: "อาคารสุขใจ ชั้น 3 ห้อง 305",
   provinceId: "10",
@@ -23,6 +26,7 @@ const personal: Partial<RegisterValues> = {
   subdistrictId: "101401",
   zipcode: "10400",
   hasVehicle: "yes",
+  vehicle: "รถจักรยานยนต์",
 };
 const complete: Partial<RegisterValues> = {
   ...personal,
@@ -69,6 +73,16 @@ export const Step1Errors: Story = {
 /** ขั้น 1 อายุไม่ถึง 18 ปี */
 export const Step1Underage: Story = {
   args: { defaultValues: { ...personal, birthDate: "2010-01-20" }, showErrors: true },
+};
+
+/** ขั้น 1 เลือกว่ามีพาหนะแต่ยังไม่ได้ระบุว่าเป็นอะไร */
+export const Step1VehicleMissing: Story = {
+  args: { defaultValues: { ...personal, vehicle: "" }, showErrors: true },
+};
+
+/** ขั้น 1 เลขบัตรประชาชนครบ 13 หลักแต่เลขหลักสุดท้ายไม่ตรง (พิมพ์ผิด) */
+export const Step1IdCardInvalid: Story = {
+  args: { defaultValues: { ...personal, idCard: "1103700123450" }, showErrors: true },
 };
 
 /** ขั้น 1 ที่อยู่ต่างจังหวัด ใช้คำว่าอำเภอ/ตำบล (กรุงเทพฯ ใช้เขต/แขวง) */

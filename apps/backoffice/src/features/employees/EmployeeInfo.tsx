@@ -5,7 +5,7 @@ import { thaiDate } from "../dashboard/thaiDate";
 import type { Site } from "../shell/AppShell";
 import type { Position } from "../applicants/types";
 import { ageOn } from "../applicants/types";
-import { fullAddress } from "../applicants/ApplicantInfo";
+import { formatIdCard, fullAddress } from "../applicants/ApplicantInfo";
 import { ShiftFields } from "./ShiftFields";
 import {
   TYPE_LABEL, currentTerm, daysLabel, daysLeft, overnight, shiftErrors, statusOf, timeLabel,
@@ -118,15 +118,17 @@ export function ContactInfo({ employee: e, today, compact = false, applicantHref
         <dl>
           <Row label="เบอร์โทร"><span className="tabular-nums">{e.phone}</span></Row>
           <Row label="อีเมล">{e.email}</Row>
-          <Row label="LINE ID">{e.lineId ?? none}</Row>
         </dl>
       </Section>
       {!compact && e.type === "temp" && (
         <Section title="ข้อมูลส่วนตัว" aside={applicantHref && <a className="btn btn-ghost btn-xs text-primary" href={applicantHref}>ดูใบสมัครเดิม</a>}>
           <dl>
             <Row label="วันเกิด">{e.birthDate ? <>{thaiDate(e.birthDate)} <span className="text-muted">(อายุ {ageOn(e.birthDate, today)} ปี)</span></> : none}</Row>
+            <Row label="เลขบัตรประชาชน">{e.idCard ? <span className="tabular-nums">{formatIdCard(e.idCard)}</span> : none}</Row>
+            <Row label="เชื้อชาติ / สัญชาติ">{e.race && e.nationality ? `${e.race} / ${e.nationality}` : none}</Row>
+            <Row label="ศาสนา">{e.religion ?? none}</Row>
             <Row label="ที่อยู่">{e.address ? fullAddress(e.address) : none}</Row>
-            <Row label="มีพาหนะส่วนตัว">{e.hasVehicle === undefined ? none : e.hasVehicle ? "มี" : "ไม่มี"}</Row>
+            <Row label="มีพาหนะส่วนตัว">{e.hasVehicle === undefined ? none : e.hasVehicle ? `มี${e.vehicle ? ` (${e.vehicle})` : ""}` : "ไม่มี"}</Row>
           </dl>
         </Section>
       )}

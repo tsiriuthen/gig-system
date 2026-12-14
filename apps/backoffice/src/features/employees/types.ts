@@ -56,11 +56,15 @@ export interface Employee {
   nickname?: string;
   phone: string;
   email: string;
-  lineId?: string;
   /** From the application, for temporary employees. */
   birthDate?: string;
+  idCard?: string;
+  race?: string;
+  nationality?: string;
+  religion?: string;
   address?: Applicant["address"];
   hasVehicle?: boolean;
+  vehicle?: string;
   siteId: string;
   positionId: string;
   shift: Shift;

@@ -1,12 +1,13 @@
 "use client";
 
-import { useState, type FormEvent, type ReactNode } from "react";
-import { Combobox, MultiSelect, PhoneInput } from "@gig/ui";
+import { useMemo, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
+import { Combobox, DateField, MultiSelect, PhoneInput, thaiLongDate, toIso } from "@gig/ui";
 import { Chip, Field } from "./Field";
 import {
   ADDRESS_LINE_MAX,
   DAYS,
   EXPERIENCE_MAX,
+  MIN_AGE,
   TIME_SLOTS,
   emptyValues,
   validateStep,
@@ -65,14 +66,18 @@ function example(value: string | undefined) {
   return value ? `ตัวอย่าง ${value}` : "";
 }
 
+/** "1101700203450" → "1-1017-00203-45-0", the way it is printed on the card. */
+function formatIdCard(id: string) {
+  return id.length === 13 ? `${id[0]}-${id.slice(1, 5)}-${id.slice(5, 10)}-${id.slice(10, 12)}-${id[12]}` : id || "-";
+}
+
+/** For useSyncExternalStore: today does not need to update while the form is open. */
+const noSubscribe = () => () => {};
+
 function toggle<T>(list: T[], item: T, on: boolean) {
   return on ? [...list, item] : list.filter((x) => x !== item);
 }
 
-function formatThaiDate(iso: string) {
-  if (!iso) return "-";
-  return new Date(`${iso}T00:00:00`).toLocaleDateString("th-TH", { day: "numeric", month: "long", year: "numeric" });
-}
 
 /**
  * Job application form. Layout follows the width of its container (CSS container
@@ -106,6 +111,16 @@ function RegisterBody({
   const [touched, setTouched] = useState<Partial<Record<Step, boolean>>>(showErrors ? { [initialStep]: true } : {});
 
   const getToday = () => (today ? new Date(`${today}T00:00:00`) : new Date());
+  // Birthday calendar: back 80 years, up to today, opening on the year someone turns MIN_AGE.
+  // The clock is read only in the browser (undefined while rendering on the server).
+  const clientToday = useSyncExternalStore(noSubscribe, () => toIso(new Date()), () => undefined);
+  const birthRange = useMemo(() => {
+    const iso = today ?? clientToday;
+    if (!iso) return undefined;
+    const t = new Date(`${iso}T00:00:00`);
+    const yearsAgo = (n: number) => toIso(new Date(t.getFullYear() - n, t.getMonth(), t.getDate()));
+    return { min: yearsAgo(80), max: iso, open: yearsAgo(MIN_AGE) };
+  }, [today, clientToday]);
   const stepErrors = validateStep(step, values, getToday);
   const errors: Errors = touched[step] ? stepErrors : {};
   const set = <K extends keyof RegisterValues>(key: K, value: RegisterValues[K]) => setValues((v) => ({ ...v, [key]: value }));
@@ -175,30 +190,55 @@ function RegisterBody({
                 </Field>
               </div>
               <div className="col-span-2 @3xl:col-span-1">
-                <Field id="birthDate" label="วันเกิด" required error={errors.birthDate} hint="ต้องมีอายุ 18 ปีขึ้นไป">
-                  <input id="birthDate" type="date" autoComplete="bday" className={inputClass("birthDate")} value={values.birthDate} onChange={(e) => set("birthDate", e.target.value)} aria-invalid={!!errors.birthDate || undefined} aria-describedby={describe("birthDate", true)} />
+                <Field id="birthDate" label="วันเกิด" required error={errors.birthDate}>
+                  <DateField
+                    id="birthDate"
+                    size="lg"
+                    yearPicker
+                    format={thaiLongDate}
+                    placeholder="เลือกวันเกิด"
+                    min={birthRange?.min}
+                    max={birthRange?.max}
+                    defaultMonth={birthRange?.open}
+                    value={values.birthDate}
+                    onChange={(iso) => set("birthDate", iso)}
+                    invalid={!!errors.birthDate}
+                    describedBy={describe("birthDate")}
+                  />
                 </Field>
               </div>
               <div className="col-span-2 @3xl:col-span-1">
-                <Field id="phone" label="เบอร์โทร" required error={errors.phone} hint="ตัวเลข 10 หลัก ใช้ติดต่อกลับ">
-                  <PhoneInput id="phone" placeholder={example("0812345678")} value={values.phone} onChange={(v) => set("phone", v)} invalid={!!errors.phone} describedBy={describe("phone", true)} />
+                <Field id="idCard" label="เลขบัตรประชาชน" required error={errors.idCard}>
+                  <input id="idCard" inputMode="numeric" autoComplete="off" placeholder={example("1101700203450")} className={`${inputClass("idCard")} tabular-nums tracking-wide`} value={values.idCard} onChange={(e) => set("idCard", e.target.value.replace(/\D/g, "").slice(0, 13))} aria-invalid={!!errors.idCard || undefined} aria-describedby={describe("idCard")} />
+                </Field>
+              </div>
+              <div className="col-span-2 grid grid-cols-2 gap-x-3 gap-y-5 @3xl:col-span-1 @3xl:grid-cols-3">
+                <Field id="race" label="เชื้อชาติ" required error={errors.race}>
+                  <input id="race" placeholder={example("ไทย")} className={inputClass("race")} value={values.race} onChange={(e) => set("race", e.target.value)} aria-invalid={!!errors.race || undefined} aria-describedby={describe("race")} />
+                </Field>
+                <Field id="nationality" label="สัญชาติ" required error={errors.nationality}>
+                  <input id="nationality" placeholder={example("ไทย")} className={inputClass("nationality")} value={values.nationality} onChange={(e) => set("nationality", e.target.value)} aria-invalid={!!errors.nationality || undefined} aria-describedby={describe("nationality")} />
+                </Field>
+                <div className="col-span-2 @3xl:col-span-1">
+                  <Field id="religion" label="ศาสนา" required error={errors.religion}>
+                    <input id="religion" placeholder={example("พุทธ")} className={inputClass("religion")} value={values.religion} onChange={(e) => set("religion", e.target.value)} aria-invalid={!!errors.religion || undefined} aria-describedby={describe("religion")} />
+                  </Field>
+                </div>
+              </div>
+              <div className="col-span-2 @3xl:col-span-1">
+                <Field id="phone" label="เบอร์โทร" required error={errors.phone}>
+                  <PhoneInput id="phone" placeholder={example("0812345678")} value={values.phone} onChange={(v) => set("phone", v)} invalid={!!errors.phone} describedBy={describe("phone")} />
                 </Field>
               </div>
               <div className="col-span-2 @3xl:col-span-1">
-                <Field id="lineId" label="LINE ID">
-                  <input id="lineId" autoComplete="off" placeholder={example("somchai.jd")} className="input h-13 w-full" value={values.lineId} onChange={(e) => set("lineId", e.target.value)} />
-                </Field>
-              </div>
-              <div className="col-span-2">
-                <Field id="email" label="อีเมล" required error={errors.email} hint="ถ้าผ่านการคัดเลือก จะส่งลิงก์ตั้ง PIN ไปที่อีเมลนี้">
-                  <input id="email" type="email" inputMode="email" autoComplete="email" placeholder={example("somchai@gmail.com")} className={inputClass("email")} value={values.email} onChange={(e) => set("email", e.target.value)} aria-invalid={!!errors.email || undefined} aria-describedby={describe("email", true)} />
+                <Field id="email" label="อีเมล" required error={errors.email}>
+                  <input id="email" type="email" inputMode="email" autoComplete="email" placeholder={example("somchai@gmail.com")} className={inputClass("email")} value={values.email} onChange={(e) => set("email", e.target.value)} aria-invalid={!!errors.email || undefined} aria-describedby={describe("email")} />
                 </Field>
               </div>
               <fieldset className="col-span-2 flex flex-col gap-4 rounded-box border border-base-300 p-4 @3xl:p-5">
                 <legend className="px-1 text-sm font-semibold">
                   ที่อยู่ปัจจุบัน<span className="text-red-700"> *</span>
                 </legend>
-                <p className="-mt-1 text-sm text-muted">ใช้ออกเอกสารภาษีและเอกสารจ้างงาน กรอกให้ตรงกับที่อยู่จริง</p>
                 <div className="grid grid-cols-1 gap-4 @3xl:grid-cols-2 @3xl:gap-x-6">
                   <div className="@3xl:col-span-2">
                     <Field id="addressLine1" label="ที่อยู่" required error={errors.addressLine1}>
@@ -219,8 +259,8 @@ function RegisterBody({
                   <Field id="subdistrictId" label={subdistrictWord} required error={errors.subdistrictId}>
                     <Combobox id="subdistrictId" options={subdistrictOptions} value={values.subdistrictId} onChange={pickSubdistrict} disabled={!district} placeholder={`เลือก${subdistrictWord}`} emptyText={`ไม่พบ${subdistrictWord}ที่ค้นหา`} invalid={!!errors.subdistrictId} describedBy={describe("subdistrictId")} defaultQuery={addressSearch?.field === "subdistrictId" ? addressSearch.query : undefined} />
                   </Field>
-                  <Field id="zipcode" label="รหัสไปรษณีย์" required error={errors.zipcode} hint="กรอกให้อัตโนมัติเมื่อเลือกตำบล/แขวง แก้ได้ถ้าไม่ตรง">
-                    <input id="zipcode" type="text" inputMode="numeric" autoComplete="postal-code" maxLength={5} placeholder={example(subdistrictOptions[0]?.description ?? "10400")} className={inputClass("zipcode")} value={values.zipcode} onChange={(e) => set("zipcode", e.target.value.replace(/\D/g, "").slice(0, 5))} aria-invalid={!!errors.zipcode || undefined} aria-describedby={describe("zipcode", true)} />
+                  <Field id="zipcode" label="รหัสไปรษณีย์" required error={errors.zipcode}>
+                    <input id="zipcode" type="text" inputMode="numeric" autoComplete="postal-code" maxLength={5} placeholder={example(subdistrictOptions[0]?.description ?? "10400")} className={inputClass("zipcode")} value={values.zipcode} onChange={(e) => set("zipcode", e.target.value.replace(/\D/g, "").slice(0, 5))} aria-invalid={!!errors.zipcode || undefined} aria-describedby={describe("zipcode")} />
                   </Field>
                 </div>
               </fieldset>
@@ -229,13 +269,20 @@ function RegisterBody({
                   <div className="grid grid-cols-2 gap-2">
                     {(["yes", "no"] as const).map((opt) => (
                       <label key={opt} className="flex min-h-13 cursor-pointer items-center justify-center rounded-field border border-base-300 bg-base-100 font-medium has-checked:border-primary has-checked:bg-primary has-checked:text-primary-content has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary">
-                        <input type="radio" name="hasVehicle" className="sr-only" checked={values.hasVehicle === opt} onChange={() => set("hasVehicle", opt)} />
+                        <input type="radio" name="hasVehicle" className="sr-only" checked={values.hasVehicle === opt} onChange={() => { set("hasVehicle", opt); if (opt === "no") set("vehicle", ""); }} />
                         {opt === "yes" ? "มี" : "ไม่มี"}
                       </label>
                     ))}
                   </div>
                 </Field>
               </div>
+              {values.hasVehicle === "yes" && (
+                <div className="col-span-2 @3xl:col-span-1">
+                  <Field id="vehicle" label="ระบุยานพาหนะ" required error={errors.vehicle}>
+                    <input id="vehicle" placeholder={example("รถจักรยานยนต์")} className={inputClass("vehicle")} value={values.vehicle} onChange={(e) => set("vehicle", e.target.value)} aria-invalid={!!errors.vehicle || undefined} aria-describedby={describe("vehicle")} />
+                  </Field>
+                </div>
+              )}
             </div>
           )}
 
@@ -296,12 +343,14 @@ function RegisterBody({
               <div className="grid gap-4 @3xl:grid-cols-2">
                 <ReviewSection title="ข้อมูลส่วนตัวและการติดต่อ" onEdit={() => setStep(1)}>
                   <ReviewRow label="ชื่อ-นามสกุล" value={`${values.firstName} ${values.lastName}${values.nickname ? ` (${values.nickname})` : ""}`} />
-                  <ReviewRow label="วันเกิด" value={formatThaiDate(values.birthDate)} />
+                  <ReviewRow label="วันเกิด" value={values.birthDate ? thaiLongDate(values.birthDate) : "-"} />
+                  <ReviewRow label="เลขบัตรประชาชน" value={formatIdCard(values.idCard)} />
+                  <ReviewRow label="เชื้อชาติ / สัญชาติ" value={`${values.race} / ${values.nationality}`} />
+                  <ReviewRow label="ศาสนา" value={values.religion} />
                   <ReviewRow label="เบอร์โทร" value={values.phone} />
                   <ReviewRow label="อีเมล" value={values.email} />
-                  <ReviewRow label="LINE ID" value={values.lineId || "-"} />
                   <ReviewRow label="ที่อยู่" value={formatAddress(addressData, values)} />
-                  <ReviewRow label="พาหนะส่วนตัว" value={values.hasVehicle === "yes" ? "มี" : values.hasVehicle === "no" ? "ไม่มี" : "-"} />
+                  <ReviewRow label="พาหนะส่วนตัว" value={values.hasVehicle === "yes" ? `มี (${values.vehicle})` : values.hasVehicle === "no" ? "ไม่มี" : "-"} />
                 </ReviewSection>
                 <ReviewSection title="ความพร้อมทำงาน" onEdit={() => setStep(2)}>
                   <ReviewRow label="สถานที่" value={values.siteIds.map(siteName).join(", ")} />
@@ -312,7 +361,10 @@ function RegisterBody({
               </div>
 
               <label className={`flex cursor-pointer items-start gap-3 rounded-box border bg-base-100 p-4 text-sm leading-relaxed ${errors.consent ? "border-red-600" : "border-base-300"}`}>
-                <input type="checkbox" className="checkbox checkbox-primary mt-0.5" checked={values.consent} onChange={(e) => set("consent", e.target.checked)} aria-invalid={!!errors.consent || undefined} aria-describedby={describe("consent")} />
+                {/* One line tall, so the box sits on the middle of the first line of text however many lines it wraps to. */}
+                <span className="flex h-lh shrink-0 items-center">
+                  <input type="checkbox" className="checkbox checkbox-primary" checked={values.consent} onChange={(e) => set("consent", e.target.checked)} aria-invalid={!!errors.consent || undefined} aria-describedby={describe("consent")} />
+                </span>
                 <span>
                   ข้าพเจ้ายินยอมให้บริษัทเก็บและใช้ข้อมูลในใบสมัครนี้เพื่อพิจารณารับเข้าทำงาน หากไม่ได้รับคัดเลือก ข้อมูลจะถูกลบภายใน 1 ปี
                   <span className="text-red-700"> *</span>

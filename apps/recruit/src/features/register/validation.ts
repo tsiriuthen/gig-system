@@ -19,8 +19,15 @@ export interface RegisterValues {
   phone: string;
   /** Required: the PIN set-up link is sent here once the application is approved. */
   email: string;
-  lineId: string;
   birthDate: string;
+  /** 13 digits, no dashes. */
+  idCard: string;
+  /** เชื้อชาติ */
+  race: string;
+  /** สัญชาติ */
+  nationality: string;
+  /** Sensitive personal data under PDPA: collecting it needs explicit consent (open question in register.md). */
+  religion: string;
   /** House no., village no., building, soi, road. */
   addressLine1: string;
   /** Village/estate name, floor, room. Optional. */
@@ -33,6 +40,8 @@ export interface RegisterValues {
   /** Filled from the subdistrict; editable because a few subdistricts span two postcodes. */
   zipcode: string;
   hasVehicle: "" | "yes" | "no";
+  /** What the vehicle is, e.g. รถจักรยานยนต์; only when hasVehicle is "yes". */
+  vehicle: string;
   siteIds: string[];
   days: Day[];
   timeSlots: TimeSlot[];
@@ -46,8 +55,11 @@ export const emptyValues: RegisterValues = {
   nickname: "",
   phone: "",
   email: "",
-  lineId: "",
   birthDate: "",
+  idCard: "",
+  race: "",
+  nationality: "",
+  religion: "",
   addressLine1: "",
   addressLine2: "",
   provinceId: "",
@@ -55,6 +67,7 @@ export const emptyValues: RegisterValues = {
   subdistrictId: "",
   zipcode: "",
   hasVehicle: "",
+  vehicle: "",
   siteIds: [],
   days: [],
   timeSlots: [],
@@ -68,6 +81,13 @@ export const ADDRESS_LINE_MAX = 120;
 export const EXPERIENCE_MAX = 500;
 
 export type Errors = Partial<Record<keyof RegisterValues, string>>;
+
+/** Thai national ID: 13 digits whose last digit is the checksum of the first 12. */
+export function isThaiId(id: string) {
+  if (!/^\d{13}$/.test(id)) return false;
+  const sum = [...id.slice(0, 12)].reduce((s, d, i) => s + Number(d) * (13 - i), 0);
+  return (11 - (sum % 11)) % 10 === Number(id[12]);
+}
 
 function ageOn(birthDate: string, today: Date) {
   const b = new Date(`${birthDate}T00:00:00`);
@@ -91,6 +111,11 @@ export function validateStep(step: Step, v: RegisterValues, today: () => Date): 
     else if (!EMAIL_PATTERN.test(v.email.trim())) e.email = "รูปแบบอีเมลไม่ถูกต้อง เช่น somchai@gmail.com";
     if (!v.birthDate) e.birthDate = "เลือกวันเกิด";
     else if (ageOn(v.birthDate, today()) < MIN_AGE) e.birthDate = `ต้องมีอายุ ${MIN_AGE} ปีขึ้นไป`;
+    if (v.idCard.length !== 13) e.idCard = "เลขบัตรประชาชนต้องเป็นตัวเลข 13 หลัก";
+    else if (!isThaiId(v.idCard)) e.idCard = "เลขบัตรประชาชนไม่ถูกต้อง ตรวจสอบอีกครั้ง";
+    if (!v.race.trim()) e.race = "กรอกเชื้อชาติ";
+    if (!v.nationality.trim()) e.nationality = "กรอกสัญชาติ";
+    if (!v.religion.trim()) e.religion = "กรอกศาสนา";
     const bkk = v.provinceId === BANGKOK_ID;
     if (!v.addressLine1.trim()) e.addressLine1 = "กรอกบ้านเลขที่และถนน";
     if (!v.provinceId) e.provinceId = "เลือกจังหวัด";
@@ -98,6 +123,7 @@ export function validateStep(step: Step, v: RegisterValues, today: () => Date): 
     if (!v.districtId) e.districtId = `เลือก${districtWord}`;
     if (!v.subdistrictId) e.subdistrictId = `เลือก${subdistrictWord}`;
     if (!/^\d{5}$/.test(v.zipcode)) e.zipcode = "รหัสไปรษณีย์ต้องเป็นตัวเลข 5 หลัก";
+    if (v.hasVehicle === "yes" && !v.vehicle.trim()) e.vehicle = "ระบุยานพาหนะ เช่น รถจักรยานยนต์";
   }
   if (step === 2) {
     if (v.siteIds.length === 0) e.siteIds = "เลือกอย่างน้อย 1 สถานที่";
