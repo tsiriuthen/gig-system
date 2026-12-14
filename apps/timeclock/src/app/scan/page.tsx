@@ -11,9 +11,29 @@ import { useEmployee } from "@/features/session/session";
 interface Detector { detect(source: HTMLVideoElement): Promise<{ rawValue: string }[]> }
 type DetectorClass = new (options: { formats: string[] }) => Detector;
 const LOOK_EVERY_MS = 250;
+/** jsQR reads a frame scaled down to this width: enough for a QR filling part of the view, and fast. */
+const FRAME_WIDTH = 480;
 
-// The back camera looks for the station QR with the browser's own BarcodeDetector (Chrome on
-// Android). Without it the page says so; the station keypad still works.
+/** The browser's own reader where there is one (Chrome on Android), else jsQR (Safari on iPhone). */
+async function reader(): Promise<Detector> {
+  const Found = (window as unknown as { BarcodeDetector?: DetectorClass }).BarcodeDetector;
+  if (Found) return new Found({ formats: ["qr_code"] });
+  const { default: jsQR } = await import("jsqr");
+  const canvas = document.createElement("canvas");
+  const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
+  return {
+    async detect(video) {
+      if (!video.videoWidth) return [];
+      canvas.width = FRAME_WIDTH;
+      canvas.height = Math.round((video.videoHeight / video.videoWidth) * FRAME_WIDTH);
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      const found = jsQR(ctx.getImageData(0, 0, canvas.width, canvas.height).data, canvas.width, canvas.height, { inversionAttempts: "dontInvert" });
+      return found ? [{ rawValue: found.data }] : [];
+    },
+  };
+}
+
+// The back camera looks for the station QR. Without a camera the page says so; the station keypad still works.
 export default function ScanPage() {
   const employee = useEmployee();
   const { clock } = useClock(!!employee);
@@ -36,7 +56,6 @@ export default function ScanPage() {
     let timer: ReturnType<typeof setTimeout> | undefined;
     let stop = false;
     const start = async () => {
-      const Found = (window as unknown as { BarcodeDetector?: DetectorClass }).BarcodeDetector;
       if (!navigator.mediaDevices?.getUserMedia) return setCamera("unavailable");
       try {
         stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
@@ -46,9 +65,10 @@ export default function ScanPage() {
       if (stop || !video.current) return;
       video.current.srcObject = stream;
       await video.current.play().catch(() => undefined);
-      if (!Found) return setCamera(devScanning ? "scanning" : "unsupported");
+      const detector = await reader().catch(() => undefined);
+      if (stop) return;
+      if (!detector) return setCamera("unsupported");
       setCamera("scanning");
-      const detector = new Found({ formats: ["qr_code"] });
       const look = async () => {
         if (stop || !video.current) return;
         const codes = await detector.detect(video.current).catch(() => []);

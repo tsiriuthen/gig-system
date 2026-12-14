@@ -13,7 +13,7 @@ export type CameraState =
   | "permission_denied"
   /** No camera on this device, or it is in use by another app. */
   | "unavailable"
-  /** The browser cannot read QR codes (no BarcodeDetector, e.g. Safari on iPhone). */
+  /** The QR reader could not load (both BarcodeDetector and the jsQR fallback failed). */
   | "unsupported";
 
 export interface ScanScreenProps {
