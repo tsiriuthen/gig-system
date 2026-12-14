@@ -34,7 +34,7 @@ class ApplicationThrottle(AnonRateThrottle):
 @PUBLIC
 def sites(request):
     """Sites that are hiring now, for step 2 of the form."""
-    return Response(SiteSerializer(Site.objects.filter(is_hiring=True), many=True).data)
+    return Response(SiteSerializer(Site.objects.filter(is_hiring=True, closed_at__isnull=True), many=True).data)
 
 
 @api_view(["GET"])

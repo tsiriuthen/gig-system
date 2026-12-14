@@ -111,7 +111,7 @@ class ApplicationSerializer(serializers.Serializer):
         codes = list(dict.fromkeys(value))
         if not codes:
             raise serializers.ValidationError(REQUIRED["site_ids"])
-        sites = list(Site.objects.filter(code__in=codes, is_hiring=True))
+        sites = list(Site.objects.filter(code__in=codes, is_hiring=True, closed_at__isnull=True))
         if len(sites) != len(codes):
             raise serializers.ValidationError("มีสถานที่ที่ไม่เปิดรับสมัครแล้ว เลือกใหม่อีกครั้ง")
         return sites
