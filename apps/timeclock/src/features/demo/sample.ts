@@ -1,14 +1,7 @@
 import type { HistoryDay } from "../clock/HistoryScreen";
 import type { StationFeedItem } from "../station/StationScreen";
 
-// Sample data shared by the stories and the demo pages until the API is wired up.
-
-export const SHIFT = { siteName: "สาขาสยาม", start: "09:00", end: "18:00", earliestClockIn: "08:30" };
-
-/** Minutes after the shift start that count as late (R2-Q4). */
-export const LATE_AFTER = 15;
-
-export const TOTALS = { week: "32.5 ชม.", month: "41.0 ชม." };
+// Sample data for the stories, and the offsite page until offsite requests reach the API.
 
 export const SITES = [
   { id: "siam", name: "สาขาสยาม" },
@@ -48,10 +41,3 @@ export const STATION_FEED: StationFeedItem[] = [
   { id: "5", name: "ธนพล วงศ์ใหญ่", action: "clock_out", time: "08:31" },
   { id: "6", name: "กมลา ทองดี", action: "clock_in", time: "08:29" },
 ];
-
-/** People who can use the station keypad, by the last 4 digits of their employee code. */
-export const KEYPAD_PEOPLE: Record<string, { name: string; code: string }> = {
-  "0142": { name: "สมชาย ใจดี", code: "EMP-0142" },
-  "0157": { name: "มาลี แสงทอง", code: "EMP-0157" },
-  "0163": { name: "วิทยา ศรีสุข", code: "EMP-0163" },
-};

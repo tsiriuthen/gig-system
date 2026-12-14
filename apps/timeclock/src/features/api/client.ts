@@ -43,7 +43,8 @@ async function request<T>(path: string, init: RequestInit = {}, query?: Query): 
   }
   let res: Response;
   try {
-    res = await fetch(url, { ...init, credentials: "include" });
+    // no-store: an older answer the browser kept (a 410 is cacheable) must not stand in for the API.
+    res = await fetch(url, { ...init, credentials: "include", cache: "no-store" });
   } catch {
     throw new ApiError(0);
   }

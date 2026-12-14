@@ -2,32 +2,24 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import type { ClockStatus } from "@/features/clock/HomeScreen";
-import { KEYPAD_PEOPLE, LATE_AFTER, SHIFT } from "@/features/demo/sample";
-import { addToFeed, update, useDemo } from "@/features/demo/store";
-import { hhmm, hhmmss, minutesAfter } from "@/features/demo/time";
+import { hhmm, hhmmss } from "@/features/demo/time";
 import { useNow } from "@/features/demo/useNow";
-import { useDevice } from "@/features/station/device";
+import { keypadAction, keypadLookup, keypadPin, useDevice, type KeypadPerson } from "@/features/station/device";
 import { StationCodeScreen, type StationCodeError, type StationCodeStep } from "@/features/station/StationCodeScreen";
 import type { StationAction } from "@/features/station/StationScreen";
 
 const DONE_MS = 3000;
 const IDLE_MS = 30_000;
 
-const NEXT: Record<StationAction, ClockStatus> = { clock_in: "on_duty", break_end: "on_duty", break_start: "on_break", clock_out: "off_duty" };
-
-// Which station comes from the API; clocking in here is still the demo.
-// Demo of clocking in with the 4-digit code and PIN at the station. Codes: 0142, 0157, 0163. PIN 000000 is wrong.
+// For people without a phone: employee code, then PIN, then the button (timeclock/clock-in-out.md).
 export default function StationCodePage() {
-  const s = useDemo();
   const device = useDevice();
   const router = useRouter();
   const nowMs = useNow();
   const [step, setStep] = useState<StationCodeStep>("code");
-  const [code, setCode] = useState("");
+  const [person, setPerson] = useState<KeypadPerson>();
   const [error, setError] = useState<StationCodeError | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [wrong, setWrong] = useState(0);
   const [result, setResult] = useState<{ action: StationAction; time: string; late?: boolean }>();
 
   // Back to the QR after the result, or after 30 seconds without a tap or key (the screen says so).
@@ -37,12 +29,13 @@ export default function StationCodePage() {
     return () => clearTimeout(t);
   }, [step, activity, router]);
 
-  const person = KEYPAD_PEOPLE[code];
-  const employee = person && s ? { ...person, status: s.keypad[code] ?? "off_duty" } : undefined;
-  const wait = (fn: () => void) => {
+  const run = async <T,>(call: Promise<{ ok: true; value: T } | { ok: false; error: StationCodeError }>, then: (value: T) => void) => {
     setSubmitting(true);
     setError(null);
-    setTimeout(() => { setSubmitting(false); fn(); }, 500);
+    const r = await call;
+    setSubmitting(false);
+    if (r.ok) then(r.value);
+    else setError(r.error);
   };
 
   if (nowMs === undefined) return null;
@@ -53,28 +46,15 @@ export default function StationCodePage() {
         siteName={"station" in device ? device.station?.site.name ?? "" : ""}
         now={hhmmss(new Date(nowMs))}
         step={step}
-        employee={employee}
-        defaultCode={code}
+        employee={person && { name: person.name, code: person.code, status: person.status ?? "off_duty" }}
+        defaultCode={person?.code.replace(/^EMP-/, "")}
         error={error}
         submitting={submitting}
         result={result}
-        onLookup={(c) => wait(() => {
-          setCode(c);
-          if (KEYPAD_PEOPLE[c]) setStep("pin");
-          else setError({ kind: "code_not_found" });
-        })}
-        onPin={(pin) => wait(() => {
-          if (pin !== "000000") return setStep("action");
-          const n = wrong + 1;
-          setWrong(n);
-          setError(n >= 3 ? { kind: "locked", minutesLeft: 15 } : { kind: "wrong_pin", attemptsLeft: 3 - n });
-        })}
-        onAction={(action) => wait(() => {
-          const at = new Date();
-          const late = action === "clock_in" && minutesAfter(SHIFT.start, at) > LATE_AFTER;
-          update((st) => ({ keypad: { ...st.keypad, [code]: NEXT[action] } }));
-          addToFeed({ name: person!.name, action, time: hhmm(at), method: "code", late });
-          setResult({ action, time: hhmm(at), late });
+        onLookup={(code) => run(keypadLookup(code), (p) => { setPerson(p); setStep("pin"); })}
+        onPin={(pin) => run(keypadPin(person!.code, pin), (p) => { setPerson(p); setStep("action"); })}
+        onAction={(action) => run(keypadAction(person!.ticket!, action), (r) => {
+          setResult({ action: r.action, time: hhmm(new Date(r.at)), late: r.late });
           setStep("done");
         })}
       />

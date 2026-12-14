@@ -91,3 +91,71 @@ export async function fetchQr(): Promise<Qr | undefined> {
     return undefined;
   }
 }
+
+// --- Clocking in at this computer (attendance/station.py) --------------------------------
+
+export interface FeedEvent {
+  id: number;
+  name: string;
+  action: "clock_in" | "clock_out" | "break_start" | "break_end";
+  /** Epoch ms. */
+  at: number;
+  via: "qr" | "code" | "phone";
+  late: boolean;
+}
+
+/** Clock-ins and breaks at this site, newest first. Undefined when the API cannot be reached. */
+export async function fetchFeed(): Promise<FeedEvent[] | undefined> {
+  try {
+    const r = await get<{ events: (Omit<FeedEvent, "at"> & { at: string })[] }>("/api/timeclock/station/feed/");
+    return r.events.map((e) => ({ ...e, at: Date.parse(e.at) }));
+  } catch {
+    return undefined;
+  }
+}
+
+export type KeypadError =
+  | { kind: "code_not_found" }
+  | { kind: "wrong_pin"; attemptsLeft: number }
+  | { kind: "locked"; minutesLeft: number }
+  | { kind: "outside_hours" }
+  | { kind: "network" }
+  | { kind: "refused"; detail: string };
+
+function keypadError(e: unknown): KeypadError {
+  if (!(e instanceof ApiError) || e.status === 0) return { kind: "network" };
+  const b = e.body as { attempts_left?: number; minutes_left?: number };
+  switch (e.code) {
+    case "code_not_found": return { kind: "code_not_found" };
+    case "wrong_pin": return { kind: "wrong_pin", attemptsLeft: b.attempts_left ?? 0 };
+    case "locked": return { kind: "locked", minutesLeft: b.minutes_left ?? 15 };
+    case "no_shift": return { kind: "outside_hours" };
+    default: return { kind: "refused", detail: e.message };
+  }
+}
+
+type Result<T> = { ok: true; value: T } | { ok: false; error: KeypadError };
+const attempt = async <T,>(p: Promise<T>): Promise<Result<T>> => {
+  try {
+    return { ok: true, value: await p };
+  } catch (e) {
+    return { ok: false, error: keypadError(e) };
+  }
+};
+
+export interface KeypadPerson {
+  name: string;
+  code: string;
+  status?: "off_duty" | "on_duty" | "on_break";
+  /** After the right PIN: lets this station press one button for them. */
+  ticket?: string;
+}
+
+export const keypadLookup = (code: string) =>
+  attempt(post<KeypadPerson>("/api/timeclock/station/keypad/lookup/", { code }));
+
+export const keypadPin = (code: string, pin: string) =>
+  attempt(post<Required<KeypadPerson>>("/api/timeclock/station/keypad/pin/", { code, pin }));
+
+export const keypadAction = (ticket: string, action: FeedEvent["action"]) =>
+  attempt(post<{ action: FeedEvent["action"]; at: string; late: boolean }>("/api/timeclock/station/keypad/action/", { ticket, action }));

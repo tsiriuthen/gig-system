@@ -11,7 +11,7 @@ const meta = {
   args: {
     employee: { name: "สมชาย ใจดี", code: "EMP-0142" },
     status: "off_duty",
-    shift: { siteName: "สาขาสยาม", start: "09:00", end: "18:00", earliestClockIn: "08:30" },
+    shift: { siteName: "สาขาสยาม", start: "09:00", end: "18:00" },
     totals: { week: "32.5 ชม.", month: "41.0 ชม." },
     onStartBreak: fn(),
     onEndBreak: fn(),
@@ -48,3 +48,6 @@ export const OnBreak: Story = {
     currentBreak: { startedAt: "12:01", elapsed: "00:18:02" },
   },
 };
+
+/** พนักงานประจำ วันที่ไม่มีกะ: ลงเวลาได้ แต่ต้องรออนุมัติ */
+export const NoShiftPermanent: Story = { args: { shift: null, canClockInWithoutShift: true } };

@@ -9,7 +9,9 @@ export interface HomeScreenProps {
   employee: { name: string; code: string };
   status: ClockStatus;
   /** Today's shift; null when the employee has no shift today. */
-  shift: { siteName: string; start: string; end: string; earliestClockIn: string } | null;
+  shift: { siteName: string; start: string; end: string } | null;
+  /** Permanent staff may clock in on a day off; the entry waits for approval (R7-Q3). */
+  canClockInWithoutShift?: boolean;
   /** Required when status is on_duty or on_break. */
   clockIn?: { at: string; siteName: string; elapsed: string };
   /** Required when status is on_break. */
@@ -33,6 +35,7 @@ export function HomeScreen({
   employee,
   status,
   shift,
+  canClockInWithoutShift = false,
   clockIn,
   currentBreak,
   totals,
@@ -100,10 +103,15 @@ export function HomeScreen({
                       <span className="font-semibold">
                         {shift.siteName} · {shift.start} – {shift.end}
                       </span>
-                      <span className="text-sm text-muted">เข้างานได้ตั้งแต่ {shift.earliestClockIn}</span>
+                      <span className="text-sm text-muted">มาก่อนกะก็ลงเวลาได้ ระบบนับชั่วโมงตามเวลาจริง</span>
                     </>
                   ) : (
-                    <span className="font-semibold">วันนี้ไม่มีกะ ลงเวลาได้ในเวลาทำการของสถานที่</span>
+                    <>
+                      <span className="font-semibold">วันนี้ไม่มีกะ</span>
+                      <span className="text-sm text-muted">
+                        {canClockInWithoutShift ? "ลงเวลาได้ รายการจะรอผู้บริหารสาขาหรือ HR อนุมัติ" : "ลงเวลาวันนี้ไม่ได้ ถ้าคิดว่าไม่ถูกต้อง แจ้งหัวหน้างาน"}
+                      </span>
+                    </>
                   )}
                 </div>
               </>

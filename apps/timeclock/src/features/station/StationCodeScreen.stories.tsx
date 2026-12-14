@@ -60,3 +60,6 @@ export const Done: Story = { args: { step: "done", employee: somchai, result: { 
 
 /** ลงเวลาสำเร็จแต่สาย */
 export const DoneLate: Story = { args: { step: "done", employee: somchai, result: { action: "clock_in", time: "09:14", late: true }, now: "09:14:22" } };
+
+/** Server ไม่รับ เช่น สถานะเปลี่ยนไปแล้วจากมือถือ หรือบัญชีถูกพักงาน */
+export const Refused: Story = { args: { step: "action", employee: somchai, error: { kind: "refused", detail: "เข้างานอยู่แล้ว" } } };

@@ -3,15 +3,15 @@
 import { useEffect, useState } from "react";
 import { OffsiteScreen, type LocationState, type OffsiteResult } from "@/features/clock/OffsiteScreen";
 import { SAMPLE_LOCATION, SITES } from "@/features/demo/sample";
-import { useDemo } from "@/features/demo/store";
+import { useClock } from "@/features/clock/useClock";
 import { useEmployee } from "@/features/session/session";
 
 let requestNo = 87;
 
-// Demo: asks the browser for the location; when it can't tell (no GPS), uses a sample point.
+// Sending is still the demo until offsite requests reach the API. Asks the browser for the location; when it can't tell (no GPS), uses a sample point.
 export default function OffsitePage() {
   const employee = useEmployee();
-  const s = useDemo();
+  const { clock } = useClock(!!employee);
   const [location, setLocation] = useState<LocationState>({ state: "locating" });
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState<OffsiteResult | null>(null);
@@ -27,13 +27,13 @@ export default function OffsitePage() {
       { timeout: 5000 },
     );
   }, []);
-  if (!employee || !s) return null;
+  if (!employee) return null;
 
   return (
     <div className="mx-auto min-h-dvh max-w-md">
       <OffsiteScreen
         sites={SITES}
-        defaultAction={s.status === "off_duty" ? "clock_in" : "clock_out"}
+        defaultAction={!clock || clock.status === "off_duty" ? "clock_in" : "clock_out"}
         location={location}
         submitting={submitting}
         result={result}
