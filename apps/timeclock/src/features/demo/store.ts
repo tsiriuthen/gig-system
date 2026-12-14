@@ -7,12 +7,11 @@ import type { StationFeedItem } from "../station/StationScreen";
 import { STATION_FEED } from "./sample";
 
 /**
- * What the demo pages remember until the API is wired up: who is signed in, their clock status,
+ * What the demo pages remember until the API is wired up: the employee's clock status,
  * the last scan and the station's feed. Kept in localStorage so the phone pages and the station
  * page in another tab of the same browser see the same clock-ins.
  */
 export interface DemoState {
-  signedIn: boolean;
   status: ClockStatus;
   /** Epoch ms. */
   clockInAt?: number;
@@ -27,7 +26,7 @@ export interface DemoState {
 }
 
 const KEY = "gig-timeclock-demo";
-const INITIAL: DemoState = { signedIn: false, status: "off_duty", feed: STATION_FEED, keypad: {} };
+const INITIAL: DemoState = { status: "off_duty", feed: STATION_FEED, keypad: {} };
 
 let cache: DemoState | undefined;
 const listeners = new Set<() => void>();

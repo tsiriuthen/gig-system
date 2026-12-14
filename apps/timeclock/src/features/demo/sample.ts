@@ -3,8 +3,6 @@ import type { StationFeedItem } from "../station/StationScreen";
 
 // Sample data shared by the stories and the demo pages until the API is wired up.
 
-export const EMPLOYEE = { name: "สมชาย ใจดี", code: "EMP-0142", maskedPhone: "081-xxx-5678" };
-
 export const SHIFT = { siteName: "สาขาสยาม", start: "09:00", end: "18:00", earliestClockIn: "08:30" };
 
 /** Minutes after the shift start that count as late (R2-Q4). */

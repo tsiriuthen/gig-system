@@ -1,27 +1,23 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useEffect } from "react";
 import { HomeScreen } from "@/features/clock/HomeScreen";
-import { EMPLOYEE, SHIFT, TOTALS } from "@/features/demo/sample";
+import { SHIFT, TOTALS } from "@/features/demo/sample";
 import { update, useDemo } from "@/features/demo/store";
 import { elapsed, hhmm } from "@/features/demo/time";
 import { useNow } from "@/features/demo/useNow";
+import { useEmployee } from "@/features/session/session";
 
-// Demo until the API is wired up: state lives in this browser (features/demo/store.ts).
+// Who is signed in comes from the API; clock status is still the demo in this browser (features/demo/store.ts).
 export default function Home() {
+  const employee = useEmployee();
   const s = useDemo();
-  const router = useRouter();
   const now = useNow();
-  useEffect(() => {
-    if (s && !s.signedIn) router.replace("/login");
-  }, [s, router]);
-  if (!s?.signedIn || now === undefined) return null;
+  if (!employee || !s || now === undefined) return null;
 
   return (
     <div className="mx-auto min-h-dvh max-w-md">
       <HomeScreen
-        employee={EMPLOYEE}
+        employee={employee}
         status={s.status}
         shift={SHIFT}
         clockIn={s.clockInAt ? { at: hhmm(new Date(s.clockInAt)), siteName: SHIFT.siteName, elapsed: elapsed(now - s.clockInAt) } : undefined}

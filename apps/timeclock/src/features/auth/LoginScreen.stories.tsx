@@ -42,6 +42,11 @@ export const Locked: Story = {
   args: { defaultPhone: "0812345678", error: { kind: "locked", minutesLeft: 12 } },
 };
 
+/** ลองจากเครือข่ายเดียวกันหลายครั้งเกินไปในชั่วโมงเดียว */
+export const RateLimited: Story = {
+  args: { defaultPhone: "0812345678", error: { kind: "rate_limited" } },
+};
+
 /** เชื่อมต่อ server ไม่ได้ */
 export const NetworkError: Story = {
   args: { defaultPhone: "0812345678", defaultPin: "482913", error: { kind: "network" } },

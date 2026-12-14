@@ -4,9 +4,10 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ScanScreen, type CameraState } from "@/features/clock/ScanScreen";
 import type { ScanResult } from "@/features/clock/ScanResultScreen";
-import { EMPLOYEE, LATE_AFTER, SHIFT } from "@/features/demo/sample";
+import { LATE_AFTER, SHIFT } from "@/features/demo/sample";
 import { addToFeed, update, useDemo, type DemoState } from "@/features/demo/store";
 import { hhmm, hours, minutesAfter, thaiDate } from "@/features/demo/time";
+import { useEmployee } from "@/features/session/session";
 
 /** What a scan at the shift's site records now. */
 function scan(s: DemoState): { result: ScanResult; change: Partial<DemoState> } {
@@ -27,6 +28,7 @@ function scan(s: DemoState): { result: ScanResult; change: Partial<DemoState> } 
 
 // Demo: the camera is not used yet; a button in the viewfinder stands in for scanning the station QR.
 export default function ScanPage() {
+  const employee = useEmployee();
   const s = useDemo();
   const router = useRouter();
   const [camera, setCamera] = useState<CameraState>("starting");
@@ -34,10 +36,7 @@ export default function ScanPage() {
     const t = setTimeout(() => setCamera("scanning"), 700);
     return () => clearTimeout(t);
   }, []);
-  useEffect(() => {
-    if (s && !s.signedIn) router.replace("/login");
-  }, [s, router]);
-  if (!s?.signedIn) return null;
+  if (!employee || !s) return null;
 
   const fake = () => {
     setCamera("sending");
@@ -45,7 +44,7 @@ export default function ScanPage() {
       const { result, change } = scan(s);
       update({ ...change, lastScan: result });
       if (result.kind === "success") {
-        addToFeed({ name: EMPLOYEE.name, action: result.action, time: result.time, late: !!result.lateMinutes });
+        addToFeed({ name: employee.name, action: result.action, time: result.time, late: !!result.lateMinutes });
       }
       router.push("/scan/result");
     }, 700);

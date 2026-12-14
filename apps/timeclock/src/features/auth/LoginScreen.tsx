@@ -9,6 +9,8 @@ export type LoginError =
   /** Wrong phone or PIN. Never says which, so phone numbers can't be probed. */
   | { kind: "invalid_credentials"; attemptsLeft?: number }
   | { kind: "locked"; minutesLeft: number }
+  /** Too many tries from this network in an hour. */
+  | { kind: "rate_limited" }
   | { kind: "network" };
 
 export interface LoginScreenProps {
@@ -29,6 +31,8 @@ function errorMessage(error: LoginError) {
         : "เบอร์โทรหรือ PIN ไม่ถูกต้อง";
     case "locked":
       return `บัญชีถูกล็อกชั่วคราวเพราะกรอก PIN ผิดหลายครั้ง ลองใหม่ได้ในอีก ${error.minutesLeft} นาที`;
+    case "rate_limited":
+      return "ลองเข้าสู่ระบบหลายครั้งเกินไป รอสักครู่แล้วลองใหม่";
     case "network":
       return "เชื่อมต่อไม่ได้ ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่";
   }

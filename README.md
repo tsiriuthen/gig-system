@@ -78,7 +78,7 @@ The npm commands run from the repo root. Recruit and backoffice need the API run
 ## Try it
 
 - **Recruit:** fill in the 3 steps and send. You get an application number such as `RC-2569-00001`. Sending again from the same phone number shows that an application is already waiting for review.
-- **Timeclock:** sign in with any 10-digit phone number and any 6-digit PIN. PIN `000000` shows the wrong-PIN message.
+- **Timeclock:** needs the API. Employees come from hiring in backoffice: when a site manager approves an applicant, the API prints the set-PIN email in its console with a link to `/activate?token=…` (the email body is base64; decode it to read the link). Setting the PIN signs the employee in; after that, sign in with their phone number and PIN. Clocking in and out still uses sample data kept in the browser.
 - **Timeclock station** (`/station`): register the computer with any 8-character code; a code ending in `Y` shows as wrong. On the keypad page, staff codes `0142`, `0157` and `0163` work.
 - **Backoffice:** needs the API and `seed_backoffice`. The sign-in page lists the demo accounts for each role; click one to fill in its email and password. Sign-in, forgot password and the applicant pages use the API; the other pages still show sample data.
 

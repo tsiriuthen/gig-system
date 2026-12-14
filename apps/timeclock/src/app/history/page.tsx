@@ -1,22 +1,17 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { HistoryScreen } from "@/features/clock/HistoryScreen";
 import { HISTORY_DAYS, HISTORY_MONTHS, TOTALS } from "@/features/demo/sample";
-import { useDemo } from "@/features/demo/store";
+import { useEmployee } from "@/features/session/session";
 
 const MONTH_TEXT: Record<string, string> = { "2026-12": "ธ.ค.", "2026-11": "พ.ย." };
 
 export default function HistoryPage() {
-  const s = useDemo();
-  const router = useRouter();
+  const employee = useEmployee();
   const [month, setMonth] = useState(HISTORY_MONTHS[0].value);
   const [loading, setLoading] = useState(false);
-  useEffect(() => {
-    if (s && !s.signedIn) router.replace("/login");
-  }, [s, router]);
-  if (!s?.signedIn) return null;
+  if (!employee) return null;
 
   return (
     <div className="mx-auto min-h-dvh max-w-md">

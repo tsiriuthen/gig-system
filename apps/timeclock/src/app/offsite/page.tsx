@@ -1,17 +1,17 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { OffsiteScreen, type LocationState, type OffsiteResult } from "@/features/clock/OffsiteScreen";
 import { SAMPLE_LOCATION, SITES } from "@/features/demo/sample";
 import { useDemo } from "@/features/demo/store";
+import { useEmployee } from "@/features/session/session";
 
 let requestNo = 87;
 
 // Demo: asks the browser for the location; when it can't tell (no GPS), uses a sample point.
 export default function OffsitePage() {
+  const employee = useEmployee();
   const s = useDemo();
-  const router = useRouter();
   const [location, setLocation] = useState<LocationState>({ state: "locating" });
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState<OffsiteResult | null>(null);
@@ -27,10 +27,7 @@ export default function OffsitePage() {
       { timeout: 5000 },
     );
   }, []);
-  useEffect(() => {
-    if (s && !s.signedIn) router.replace("/login");
-  }, [s, router]);
-  if (!s?.signedIn) return null;
+  if (!employee || !s) return null;
 
   return (
     <div className="mx-auto min-h-dvh max-w-md">
