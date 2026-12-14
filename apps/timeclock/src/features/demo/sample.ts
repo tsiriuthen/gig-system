@@ -40,8 +40,6 @@ export const HISTORY_DAYS: HistoryDay[] = [
   { id: "6", date: "พฤ. 27 พ.ย.", status: "edited", segments: [{ siteName: "สาขาสยาม", in: "09:00", out: "18:00" }], breakMinutes: 60, hours: "8.0 ชม.", note: "ผู้บริหารแก้เวลาออกจาก 21:00 เป็น 18:00" },
 ];
 
-export const STATION = { siteName: "สาขาสยาม", stationName: "เครื่องหน้าร้าน" };
-
 export const STATION_FEED: StationFeedItem[] = [
   { id: "1", name: "สมชาย ใจดี", action: "clock_in", time: "08:52" },
   { id: "2", name: "มาลี แสงทอง", action: "clock_in", time: "08:47" },

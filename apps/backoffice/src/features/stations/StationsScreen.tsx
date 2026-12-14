@@ -45,9 +45,16 @@ export interface StationsScreenProps {
   initialRename?: { id: string; name: string };
   initialRevoke?: string;
   showErrors?: boolean;
-  /** Stories pass a fixed code; the API makes the real one. */
+  /** Stories pass a fixed code; with the API, the code comes back from onAction. */
   makeCode?: () => string;
-  onAction?: (stationId: string, action: StationAction) => void;
+  /** An error from the last action, shown as a toast (stories). */
+  initialError?: string;
+  /**
+   * Does the action. Returning a promise means the API does it: the screen waits, shows the
+   * code it returns, and leaves the list to the `stations` prop. A rejected promise's message
+   * is shown as an error. Returning nothing changes the list here (stories).
+   */
+  onAction?: (stationId: string, action: StationAction) => void | Promise<{ stationId: string; code?: string }>;
   onSiteChange?: (siteId: SiteSelection) => void;
   onRetry?: () => void;
   onSignOut?: () => void;
@@ -73,9 +80,17 @@ const newId = (list: Station[]) => {
 export function StationsScreen({
   role, userName, sites, siteId, now, siteInfos, stations, setupUrl, badges = {}, state = "ready",
   initialTab = "all", initialQuery = "", initialAdding = false, initialDraft, initialCode, initialRename, initialRevoke, showErrors = false,
-  makeCode = randomCode, onAction, onSiteChange, onRetry, onSignOut,
+  makeCode = randomCode, initialError = "", onAction, onSiteChange, onRetry, onSignOut,
 }: StationsScreenProps) {
   const [list, setList] = useState(stations);
+  // New stations from the page (after reloading from the API) replace the list.
+  const [given, setGiven] = useState(stations);
+  if (given !== stations) {
+    setGiven(stations);
+    setList(stations);
+  }
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState(initialError);
   const [tab, setTab] = useState<StationTab>(initialTab);
   const [query, setQuery] = useState(initialQuery);
   const [page, setPage] = useState(1);
@@ -92,6 +107,11 @@ export function StationsScreen({
     const t = setTimeout(() => setToast(""), 4000);
     return () => clearTimeout(t);
   }, [toast]);
+  useEffect(() => {
+    if (!failure) return;
+    const t = setTimeout(() => setFailure(""), 6000);
+    return () => clearTimeout(t);
+  }, [failure]);
 
   const today = now.slice(0, 10);
   const info = (id: string) => siteInfos.find((s) => s.id === id);
@@ -99,11 +119,28 @@ export function StationsScreen({
   const inHours = (s: Station) => { const i = info(s.siteId); return !!i && !i.closed && openAt(i.hours, now); };
   const openSites = siteInfos.filter((s) => !s.closed).sort((a, b) => a.name.localeCompare(b.name, "th"));
 
-  const run = (id: string, a: StationAction) => {
+  /** Does the action; resolves with the station it was for and its new code, or undefined when it failed. */
+  const run = async (id: string, a: StationAction): Promise<{ stationId: string; code?: string } | undefined> => {
     const s = list.find((x) => x.id === id);
-    setList((l) => applyStationAction(l, id, a, userName, now));
-    setToast(stationMessage(a, s, siteName(a.type === "create" ? a.siteId : s?.siteId ?? "")));
-    onAction?.(id, a);
+    const message = stationMessage(a, s, siteName(a.type === "create" ? a.siteId : s?.siteId ?? ""));
+    const pending = onAction?.(id, a);
+    if (!pending) {
+      setList((l) => applyStationAction(l, id, a, userName, now));
+      setToast(message);
+      return { stationId: id };
+    }
+    setBusy(true);
+    setFailure("");
+    try {
+      const done = await pending;
+      setToast(message);
+      return done;
+    } catch (e) {
+      setFailure(e instanceof Error ? e.message : String(e));
+      return undefined;
+    } finally {
+      setBusy(false);
+    }
   };
 
   const scoped = list.filter((s) => siteId === "all" || s.siteId === siteId);
@@ -133,25 +170,26 @@ export function StationsScreen({
     return `${day} ${at.slice(11, 16)}`;
   };
 
-  const create = (d: StationDraft) => {
+  const create = async (d: StationDraft) => {
     const id = newId(list);
-    run(id, { type: "create", id, siteId: d.siteId, name: d.name });
+    const done = await run(id, { type: "create", id, siteId: d.siteId, name: d.name });
+    if (!done) return;
     setAdding(false);
-    setCode({ stationId: id, code: makeCode() });
+    setCode({ stationId: done.stationId, code: done.code ?? makeCode() });
   };
-  const newCode = (s: Station) => {
-    run(s.id, { type: "newCode" });
-    setCode({ stationId: s.id, code: makeCode() });
+  const newCode = async (s: Station) => {
+    const done = await run(s.id, { type: "newCode" });
+    if (done) setCode({ stationId: s.id, code: done.code ?? makeCode() });
   };
 
   const revoking = revoke ? list.find((s) => s.id === revoke) : undefined;
   const leftAfter = revoking ? list.filter((s) => s.siteId === revoking.siteId && s.id !== revoking.id && s.registeredAt && !s.revoked).length : 0;
 
   const renameErrors = rename ? stationErrors({ siteId: list.find((s) => s.id === rename.id)?.siteId ?? "", name: rename.name }, list.filter((s) => s.id !== rename.id)) : undefined;
-  const saveRename = () => {
+  const saveRename = async () => {
     setRenameTried(true);
     if (!rename || renameErrors?.name) return;
-    run(rename.id, { type: "rename", name: rename.name });
+    if (!(await run(rename.id, { type: "rename", name: rename.name }))) return;
     setRename(undefined);
     setRenameTried(false);
   };
@@ -195,7 +233,8 @@ export function StationsScreen({
   };
 
   return (
-    <div className="relative h-full">
+    // Waiting for the API: nothing can be clicked twice.
+    <div className={`relative h-full ${busy ? "pointer-events-none cursor-wait" : ""}`} aria-busy={busy}>
       <AppShell
         role={role}
         userName={userName}
@@ -387,14 +426,18 @@ export function StationsScreen({
             "รายการลงเวลาเดิมจากเครื่องนี้ยังอยู่",
           ]}
           confirmLabel="ยกเลิกเครื่อง"
-          onConfirm={() => { run(revoking.id, { type: "revoke" }); setRevoke(undefined); }}
+          onConfirm={async () => { if (await run(revoking.id, { type: "revoke" })) setRevoke(undefined); }}
           onCancel={() => setRevoke(undefined)}
         />
       )}
 
-      {toast && (
+      {(toast || failure) && (
         <div className="toast toast-start absolute z-50">
-          <div role="status" className="alert alert-success text-sm shadow-lg">{toast}</div>
+          {failure ? (
+            <div role="alert" className="alert alert-error text-sm shadow-lg">{failure}</div>
+          ) : (
+            <div role="status" className="alert alert-success text-sm shadow-lg">{toast}</div>
+          )}
         </div>
       )}
     </div>

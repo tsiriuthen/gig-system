@@ -3,10 +3,11 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { ClockStatus } from "@/features/clock/HomeScreen";
-import { KEYPAD_PEOPLE, LATE_AFTER, SHIFT, STATION } from "@/features/demo/sample";
+import { KEYPAD_PEOPLE, LATE_AFTER, SHIFT } from "@/features/demo/sample";
 import { addToFeed, update, useDemo } from "@/features/demo/store";
 import { hhmm, hhmmss, minutesAfter } from "@/features/demo/time";
 import { useNow } from "@/features/demo/useNow";
+import { useDevice } from "@/features/station/device";
 import { StationCodeScreen, type StationCodeError, type StationCodeStep } from "@/features/station/StationCodeScreen";
 import type { StationAction } from "@/features/station/StationScreen";
 
@@ -15,9 +16,11 @@ const IDLE_MS = 30_000;
 
 const NEXT: Record<StationAction, ClockStatus> = { clock_in: "on_duty", break_end: "on_duty", break_start: "on_break", clock_out: "off_duty" };
 
+// Which station comes from the API; clocking in here is still the demo.
 // Demo of clocking in with the 4-digit code and PIN at the station. Codes: 0142, 0157, 0163. PIN 000000 is wrong.
 export default function StationCodePage() {
   const s = useDemo();
+  const device = useDevice();
   const router = useRouter();
   const nowMs = useNow();
   const [step, setStep] = useState<StationCodeStep>("code");
@@ -47,7 +50,7 @@ export default function StationCodePage() {
     <div className="h-dvh" onPointerDown={() => setActivity((n) => n + 1)} onKeyDown={() => setActivity((n) => n + 1)}>
       <StationCodeScreen
         key={step}
-        siteName={s?.station?.siteName ?? STATION.siteName}
+        siteName={"station" in device ? device.station?.site.name ?? "" : ""}
         now={hhmmss(new Date(nowMs))}
         step={step}
         employee={employee}

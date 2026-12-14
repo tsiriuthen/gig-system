@@ -8,7 +8,7 @@ import { STATION_FEED } from "./sample";
 
 /**
  * What the demo pages remember until the API is wired up: the employee's clock status,
- * the last scan and the station's feed. Kept in localStorage so the phone pages and the station
+ * the last scan and the station's feed. Which station this computer is comes from the API. Kept in localStorage so the phone pages and the station
  * page in another tab of the same browser see the same clock-ins.
  */
 export interface DemoState {
@@ -17,7 +17,6 @@ export interface DemoState {
   clockInAt?: number;
   breakAt?: number;
   lastScan?: ScanResult;
-  station?: { siteName: string; stationName: string };
   feed: StationFeedItem[];
   /** Epoch ms of the latest feed item added here, to highlight it on the station. */
   lastFeedAt?: number;

@@ -101,3 +101,8 @@ export const Admin: Story = { args: { role: "admin", userName: "ธนา ผู
 export const Loading: Story = { args: { state: "loading" } };
 
 export const LoadError: Story = { args: { state: "error" } };
+
+/** The API refused or could not be reached: the action did not happen. */
+export const ActionFailed: Story = {
+  args: { initialError: "เชื่อมต่อไม่ได้ ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่" },
+};

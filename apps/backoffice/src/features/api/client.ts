@@ -59,12 +59,16 @@ export function get<T>(path: string, query?: Query) {
   });
 }
 
-export async function post<T>(path: string, data: unknown = {}): Promise<T> {
+export const post = <T>(path: string, data: unknown = {}) => write<T>("POST", path, data);
+export const patch = <T>(path: string, data: unknown) => write<T>("PATCH", path, data);
+export const del = (path: string) => write<void>("DELETE", path);
+
+async function write<T>(method: string, path: string, data?: unknown): Promise<T> {
   const send = async () =>
     request<T>(path, {
-      method: "POST",
+      method,
       headers: { "Content-Type": "application/json", "X-CSRFToken": await csrfToken() },
-      body: JSON.stringify(data),
+      body: data === undefined ? undefined : JSON.stringify(data),
     });
   try {
     return await send();
