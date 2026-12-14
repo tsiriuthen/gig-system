@@ -7,6 +7,7 @@ import { RefreshIcon, SearchIcon } from "../shell/icons";
 import type { NavKey, Role } from "../shell/nav";
 import { PAGE_SIZES, Pagination } from "../shell/Pagination";
 import { thaiShortDate } from "../dashboard/thaiDate";
+import { useApiAction } from "../shell/useApiAction";
 import { TYPE_LABEL, type EmployeeType } from "../employees/types";
 import { applyEntryAction, entryBadge, entryMessage, type EntryAction } from "./actions";
 import { EntryBadges } from "./EntryBadges";
@@ -42,8 +43,10 @@ export interface TimeEntriesScreenProps {
   initialOpenId?: string;
   initialMode?: EntryPanelMode;
   showErrors?: boolean;
-  /** Called with the action after the list is updated; the API call goes here. */
-  onAction?: (id: string, action: EntryAction) => void;
+  /** Stories: the failure message an action showed. */
+  initialError?: string;
+  /** A promise means the API does it and resolves with the entry as saved; otherwise the action applies here (stories). */
+  onAction?: (id: string, action: EntryAction) => void | Promise<TimeEntry>;
   onSiteChange?: (siteId: SiteSelection) => void;
   onRetry?: () => void;
   onSignOut?: () => void;
@@ -61,9 +64,16 @@ const stamp = (e: TimeEntry) => `${e.date} ${e.in}`;
 export function TimeEntriesScreen({
   role, userName, sites, siteId, today, entries, lateThresholds, lockedMonths, badges = {}, state = "ready",
   initialView = "temp", initialTab, initialQuery = "", initialDate = "", initialOpenId, initialMode, showErrors,
-  onAction, onSiteChange, onRetry, onSignOut,
+  initialError, onAction, onSiteChange, onRetry, onSignOut,
 }: TimeEntriesScreenProps) {
   const [list, setList] = useState(entries);
+  // Entries loaded by the page after the first render replace the list.
+  const [given, setGiven] = useState(entries);
+  if (given !== entries) {
+    setGiven(entries);
+    setList(entries);
+  }
+  const { busy, failure, track } = useApiAction(initialError);
   const [view, setView] = useState<EmployeeType>(initialView);
   const [tab, setTab] = useState<EntryTab>(initialTab ?? TABS[initialView][0]);
   const [query, setQuery] = useState(initialQuery);
@@ -107,13 +117,19 @@ export function TimeEntriesScreen({
   const open = visible.find((e) => e.id === openId);
   const close = useCallback(() => setOpenId(undefined), []);
 
-  const run = (id: string, action: EntryAction) => {
+  const run = async (id: string, action: EntryAction) => {
     const e = list.find((x) => x.id === id);
     if (!e) return;
-    setList((l) => l.map((x) => (x.id === id ? applyEntryAction(x, action, userName, today) : x)));
+    const pending = onAction?.(id, action);
+    if (pending) {
+      const next = await track(pending);
+      if (!next) return;
+      setList((l) => l.map((x) => (x.id === id ? next : x)));
+    } else {
+      setList((l) => l.map((x) => (x.id === id ? applyEntryAction(x, action, userName, today) : x)));
+    }
     setToast(entryMessage(action, e));
     setPreset(false);
-    onAction?.(id, action);
   };
 
   const emptyText =
@@ -122,7 +138,7 @@ export function TimeEntriesScreen({
         : [`ยังไม่มีรายการลงเวลาของพนักงาน${TYPE_LABEL[view]}`, ""];
 
   return (
-    <div className="relative h-full">
+    <div className={`relative h-full ${busy ? "pointer-events-none cursor-wait" : ""}`} aria-busy={busy}>
       <AppShell
         role={role}
         userName={userName}
@@ -326,9 +342,13 @@ export function TimeEntriesScreen({
         />
       )}
 
-      {toast && (
+      {(toast || failure) && (
         <div className="toast toast-start absolute z-50">
-          <div role="status" className="alert alert-success text-sm shadow-lg">{toast}</div>
+          {failure ? (
+            <div role="alert" className="alert alert-error text-sm shadow-lg">{failure}</div>
+          ) : (
+            <div role="status" className="alert alert-success text-sm shadow-lg">{toast}</div>
+          )}
         </div>
       )}
     </div>

@@ -1,22 +1,29 @@
 "use client";
 
-import { useShell } from "@/features/session/session";
+import { useCallback } from "react";
+import { bangkokDate } from "@/features/applicants/api";
+import { usePageData } from "@/features/employees/usePageData";
+import { refreshBadges, useShell } from "@/features/session/session";
+import { loadEntries, runEntryAction } from "@/features/time-entries/api";
 import { TimeEntriesScreen } from "@/features/time-entries/TimeEntriesScreen";
-import { LATE_THRESHOLDS, LOCKED_MONTHS, TIME_ENTRIES } from "@/features/time-entries/sample";
-import { TODAY } from "@/features/sample-data";
 
-// Sample data until the API is wired up; the signed-in user comes from the API (features/session/session.ts).
 export default function TimeEntriesPage() {
   const shell = useShell("time-entries");
+  const userName = shell?.props.userName ?? "";
+  const load = useCallback(() => loadEntries(userName), [userName]);
+  const { data, state, reload } = usePageData(!!shell, load);
   if (!shell) return null;
   return (
     <div className="h-dvh">
       <TimeEntriesScreen
         {...shell.props}
-        today={TODAY}
-        entries={TIME_ENTRIES}
-        lateThresholds={LATE_THRESHOLDS}
-        lockedMonths={LOCKED_MONTHS}
+        state={state}
+        today={bangkokDate(new Date())}
+        entries={data?.value.entries ?? []}
+        lateThresholds={data?.value.lateThresholds ?? {}}
+        lockedMonths={data?.value.lockedMonths ?? {}}
+        onRetry={reload}
+        onAction={(id, action) => runEntryAction(id, action, userName).finally(() => void refreshBadges())}
       />
     </div>
   );
