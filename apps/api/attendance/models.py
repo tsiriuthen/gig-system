@@ -47,6 +47,9 @@ class TimeEntry(models.Model):
     decided_by = models.ForeignKey("accounts.StaffProfile", on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
     decided_at = models.DateTimeField(null=True, blank=True)
     decision_note = models.CharField(max_length=300, blank=True)
+    # The times as clocked, kept from the first adjustment on (reports.md: actual vs adjusted).
+    original_in_at = models.DateTimeField(null=True, blank=True)
+    original_out_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ["-clock_in_at"]
@@ -133,3 +136,16 @@ class OffsiteRequest(models.Model):
         """"OS-2569-0087": Buddhist year of the request, then the running number."""
         from recruitment.services import BANGKOK
         return f"OS-{self.at.astimezone(BANGKOK).year + 543}-{self.pk:04d}"
+
+
+class EntryChange(models.Model):
+    """Who adjusted, confirmed or decided an entry in backoffice, and why (time-entries.md)."""
+
+    entry = models.ForeignKey(TimeEntry, on_delete=models.CASCADE, related_name="changes")
+    at = models.DateTimeField()
+    by = models.ForeignKey("accounts.StaffProfile", on_delete=models.PROTECT, related_name="+")
+    text = models.CharField(max_length=200)
+    reason = models.CharField(max_length=300, blank=True)
+
+    class Meta:
+        ordering = ["-at", "-id"]
