@@ -95,3 +95,41 @@ class ClockEvent(models.Model):
     class Meta:
         ordering = ["-at", "-id"]
         indexes = [models.Index(fields=["site", "at"]), models.Index(fields=["employee", "at"])]
+
+
+class OffsiteRequest(models.Model):
+    """Clocking in or out away from the site, for a site manager or HR to decide
+    (backoffice/offsite-approvals.md). The time entry counts only once every request on it is approved."""
+
+    class Action(models.TextChoices):
+        IN = "in", "Clock in"
+        OUT = "out", "Clock out"
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "Waiting"
+        APPROVED = "approved", "Approved"
+        REJECTED = "rejected", "Rejected"
+
+    employee = models.ForeignKey("employees.Employee", on_delete=models.PROTECT, related_name="offsite_requests")
+    entry = models.ForeignKey(TimeEntry, on_delete=models.CASCADE, related_name="offsite_requests")
+    site = models.ForeignKey("recruitment.Site", on_delete=models.PROTECT, related_name="+")
+    action = models.CharField(max_length=3, choices=Action.choices)
+    at = models.DateTimeField()
+    lat = models.FloatField(null=True, blank=True)
+    lng = models.FloatField(null=True, blank=True)
+    accuracy = models.PositiveIntegerField(null=True, blank=True, help_text="Metres")
+    reason = models.CharField(max_length=300)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
+    decided_by = models.ForeignKey("accounts.StaffProfile", on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    decided_at = models.DateTimeField(null=True, blank=True)
+    decision_note = models.CharField(max_length=300, blank=True)
+
+    class Meta:
+        ordering = ["at"]
+        indexes = [models.Index(fields=["status", "site"])]
+
+    @property
+    def number(self) -> str:
+        """"OS-2569-0087": Buddhist year of the request, then the running number."""
+        from recruitment.services import BANGKOK
+        return f"OS-{self.at.astimezone(BANGKOK).year + 543}-{self.pk:04d}"

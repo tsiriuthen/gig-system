@@ -7,7 +7,7 @@ from rest_framework import serializers
 from rest_framework.decorators import api_view, authentication_classes, permission_classes
 from rest_framework.response import Response
 
-from attendance import services
+from attendance import offsite, services
 from employees import records
 from employees import timeclock_auth as auth
 from employees.models import Employee
@@ -53,6 +53,8 @@ def _now(request) -> dict:
         "clock_in": {"at": entry.clock_in_at, "site_name": entry.site.name} if entry else None,
         "break": {"started_at": b.start_at} if b else None,
         "totals": services.totals(e, bangkok_today()),
+        # Where an offsite request can go: the employee's own site.
+        "sites": [{"id": e.site.code, "name": e.site.name}],
     }
 
 
@@ -102,3 +104,28 @@ def history(request):
         "days": services.history(e, month),
         "totals": services.totals(e, today),
     })
+
+
+class OffsiteSerializer(serializers.Serializer):
+    site = serializers.CharField(max_length=40)
+    action = serializers.ChoiceField(choices=["clock_in", "clock_out"])
+    reason = serializers.CharField(min_length=offsite.REASON_MIN, max_length=300)
+    lat = serializers.FloatField(required=False, allow_null=True, min_value=-90, max_value=90)
+    lng = serializers.FloatField(required=False, allow_null=True, min_value=-180, max_value=180)
+    accuracy = serializers.IntegerField(required=False, allow_null=True, min_value=0)
+
+
+@employee_view(["POST"])
+def offsite_request(request):
+    """`{site, action, reason, lat?, lng?, accuracy?}`: waits for a site manager or HR. Answers
+    `{request_no}`. 400 `no_shift`, `wrong_site`; 409 `already_pending`, `already_working`,
+    `not_working`; 403 `not_allowed`."""
+    body = OffsiteSerializer(data=request.data)
+    body.is_valid(raise_exception=True)
+    v = body.validated_data
+    lat, lng = v.get("lat"), v.get("lng")
+    req = offsite.send(
+        request.user, site_code=v["site"], action="in" if v["action"] == "clock_in" else "out", reason=v["reason"],
+        lat=lat if lng is not None else None, lng=lng if lat is not None else None, accuracy=v.get("accuracy"),
+    )
+    return Response({"request_no": req.number}, status=201)

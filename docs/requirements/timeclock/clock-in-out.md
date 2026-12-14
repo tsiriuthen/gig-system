@@ -179,6 +179,7 @@ stateDiagram-v2
 | POST | `scan/` | `{token}` จาก QR ตอบ `kind`: `success` (เข้าหรือออก), `site_switch`, `duplicate` ปฏิเสธด้วย 400 `qr_expired`, `qr_invalid`, `station_revoked`, `no_shift` หรือ 403 `not_allowed` (พักงานหรือเลิกจ้าง) |
 | POST | `break/start/`, `break/end/` | ตอบเหมือน GET `/` หรือ 409 `not_working`, `on_break`, `not_on_break` |
 | GET | `history/?month=YYYY-MM` | `{months, month, days, totals}` วันละแถว ใหม่สุดก่อน แต่ละวันมี `segments` ตามรายการ |
+| POST | `offsite/` | `{site, action, reason, lat?, lng?, accuracy?}` ตอบ `{request_no}` (OS-2569-0001) หรือ 400 `no_shift`, `wrong_site`, 409 `already_pending`, `already_working`, `not_working` ดูการตัดสินใน backoffice/offsite-approvals.md |
 
 **เครื่อง Station** ใช้ cookie ของเครื่อง (stations.md) ที่ `/api/timeclock/station/`
 

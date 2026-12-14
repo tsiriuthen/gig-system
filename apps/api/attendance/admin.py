@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from attendance.models import Break, ClockEvent, TimeEntry
+from attendance.models import Break, ClockEvent, OffsiteRequest, TimeEntry
 
 
 class BreakInline(admin.TabularInline):
@@ -21,3 +21,9 @@ class TimeEntryAdmin(admin.ModelAdmin):
 class ClockEventAdmin(admin.ModelAdmin):
     list_display = ("at", "employee", "site", "action", "via", "late")
     list_filter = ("action", "via", "site")
+
+
+@admin.register(OffsiteRequest)
+class OffsiteRequestAdmin(admin.ModelAdmin):
+    list_display = ("at", "employee", "site", "action", "status", "decided_by")
+    list_filter = ("status", "action", "site")

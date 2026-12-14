@@ -64,6 +64,9 @@ class Site(models.Model):
     closes_at = models.TimeField(default=time(22, 0))
     # Clocking in more than this many minutes after the shift starts counts as late (R7-Q2).
     late_after_minutes = models.PositiveSmallIntegerField(default=15)
+    # Where the site is, to show how far an offsite request was sent from (R6-Q2).
+    lat = models.FloatField(null=True, blank=True)
+    lng = models.FloatField(null=True, blank=True)
 
     class Meta:
         ordering = ["id"]

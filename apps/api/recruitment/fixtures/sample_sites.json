@@ -6,7 +6,9 @@
    "code": "siam",
    "name": "สาขาสยาม",
    "area": "ปทุมวัน กรุงเทพฯ",
-   "is_hiring": true
+   "is_hiring": true,
+   "lat": 13.7456,
+   "lng": 100.534
   }
  },
  {
@@ -16,7 +18,9 @@
    "code": "ari",
    "name": "สาขาอารีย์",
    "area": "พญาไท กรุงเทพฯ",
-   "is_hiring": true
+   "is_hiring": true,
+   "lat": 13.7797,
+   "lng": 100.5446
   }
  },
  {
@@ -26,7 +30,9 @@
    "code": "bangna",
    "name": "คลังสินค้าบางนา",
    "area": "บางนา กรุงเทพฯ",
-   "is_hiring": true
+   "is_hiring": true,
+   "lat": 13.6683,
+   "lng": 100.6046
   }
  },
  {
@@ -36,7 +42,9 @@
    "code": "rangsit",
    "name": "สาขารังสิต",
    "area": "ธัญบุรี ปทุมธานี",
-   "is_hiring": true
+   "is_hiring": true,
+   "lat": 13.9867,
+   "lng": 100.6176
   }
  },
  {
@@ -46,7 +54,9 @@
    "code": "nonthaburi",
    "name": "สาขางามวงศ์วาน",
    "area": "เมืองนนทบุรี นนทบุรี",
-   "is_hiring": true
+   "is_hiring": true,
+   "lat": 13.858,
+   "lng": 100.5413
   }
  },
  {
@@ -56,7 +66,9 @@
    "code": "chiangmai",
    "name": "สาขานิมมาน",
    "area": "เมืองเชียงใหม่ เชียงใหม่",
-   "is_hiring": true
+   "is_hiring": true,
+   "lat": 18.7999,
+   "lng": 98.9676
   }
  },
  {
@@ -66,7 +78,9 @@
    "code": "khonkaen",
    "name": "คลังสินค้าขอนแก่น",
    "area": "เมืองขอนแก่น ขอนแก่น",
-   "is_hiring": true
+   "is_hiring": true,
+   "lat": 16.4322,
+   "lng": 102.8236
   }
  },
  {
@@ -76,7 +90,9 @@
    "code": "pattaya",
    "name": "สาขาพัทยากลาง",
    "area": "บางละมุง ชลบุรี",
-   "is_hiring": true
+   "is_hiring": true,
+   "lat": 12.9353,
+   "lng": 100.883
   }
  }
 ]

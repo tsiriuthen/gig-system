@@ -10,4 +10,5 @@ urlpatterns = [
     path("break/start/", views.break_start),
     path("break/end/", views.break_end),
     path("history/", views.history),
+    path("offsite/", views.offsite_request),
 ]

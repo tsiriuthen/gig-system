@@ -40,6 +40,8 @@ MESSAGES = {
     "already_working": "เข้างานอยู่แล้ว",
     "on_break": "พักเบรกอยู่ กลับจากเบรกก่อน",
     "not_on_break": "ไม่ได้พักเบรกอยู่",
+    "already_pending": "มีคำขอเข้างานนอกสถานที่รออนุมัติอยู่แล้ว",
+    "wrong_site": "เลือกได้เฉพาะสาขาที่คุณสังกัด",
 }
 
 
@@ -198,7 +200,8 @@ def _clock_in(e, site, now, method, via, station, w: Window | None) -> TimeEntry
         close_by=(w.end + CLOSE_AFTER) if w else now + CLOSE_WITHOUT_SHIFT,
         status=Status.PENDING if w is None else Status.OPEN, flags=flags, late_minutes=late,
     )
-    _event(entry, Action.CLOCK_IN, via, now, station, late=late is not None)
+    if via:  # Offsite clock-ins are not at a station: no line in its feed.
+        _event(entry, Action.CLOCK_IN, via, now, station, late=late is not None)
     return entry
 
 
@@ -349,7 +352,7 @@ def _note(entry: TimeEntry) -> str:
     if entry.status == Status.REJECTED:
         return f"เหตุผล: {entry.decision_note}" if entry.decision_note else ""
     if entry.status == Status.PENDING:
-        if entry.clock_in_method == Method.OFFSITE:
+        if any(r.status == "pending" for r in entry.offsite_requests.all()):
             return f"รอทีมผู้บริหารของ{entry.site.name}อนุมัติ"
         return "วันที่ไม่มีกะ รอผู้บริหารสาขาหรือ HR อนุมัติ"
     if entry.status == Status.AUTO_CLOSED:
@@ -366,7 +369,7 @@ def history(e: Employee, month: date, now: datetime | None = None) -> list[dict]
     first = month.replace(day=1)
     last = (first + timedelta(days=32)).replace(day=1) - timedelta(days=1)
     entries = (
-        TimeEntry.objects.select_related("site").prefetch_related("breaks")
+        TimeEntry.objects.select_related("site").prefetch_related("breaks", "offsite_requests")
         .filter(employee=e, work_date__range=(first, last)).order_by("work_date", "clock_in_at")
     )
     days: dict[date, list[TimeEntry]] = {}
@@ -383,7 +386,8 @@ def history(e: Employee, month: date, now: datetime | None = None) -> list[dict]
             "segments": [{
                 "site_name": x.site.name, "in": hhmm(x.clock_in_at),
                 "out": hhmm(x.clock_out_at) if x.clock_out_at else None,
-                "late": Flag.LATE in x.flags, "offsite": x.clock_in_method == Method.OFFSITE,
+                "late": Flag.LATE in x.flags,
+                "offsite": Method.OFFSITE in (x.clock_in_method, x.clock_out_method),
             } for x in xs],
             "break_minutes": sum(break_minutes(x, now) for x in xs),
             "worked_minutes": None if status == Status.OPEN else sum(worked_minutes(x) for x in counted),
