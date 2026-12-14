@@ -156,6 +156,20 @@ export const AlreadyEmployee: Story = {
   args: { initialStep: 3, defaultValues: { ...complete, consent: true }, result: { kind: "already_employee" } },
 };
 
+/** API ไม่รับใบสมัคร เช่น สถานที่ที่เลือกปิดรับสมัครไปแล้วระหว่างกรอก */
+export const ServerRejected: Story = {
+  args: {
+    initialStep: 3,
+    defaultValues: { ...complete, consent: true },
+    result: { kind: "invalid", messages: ["มีสถานที่ที่ไม่เปิดรับสมัครแล้ว เลือกใหม่อีกครั้ง"] },
+  },
+};
+
+/** ส่งหลายครั้งเกินไปจากเครื่องเดียวกัน */
+export const RateLimited: Story = {
+  args: { initialStep: 3, defaultValues: { ...complete, consent: true }, result: { kind: "rate_limited" } },
+};
+
 /** ส่งไม่ได้เพราะเน็ต */
 export const NetworkError: Story = {
   args: { initialStep: 3, defaultValues: { ...complete, consent: true }, result: { kind: "network" } },

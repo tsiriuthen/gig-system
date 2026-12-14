@@ -1,0 +1,82 @@
+[
+ {
+  "model": "recruitment.site",
+  "pk": 1,
+  "fields": {
+   "code": "siam",
+   "name": "สาขาสยาม",
+   "area": "ปทุมวัน กรุงเทพฯ",
+   "is_hiring": true
+  }
+ },
+ {
+  "model": "recruitment.site",
+  "pk": 2,
+  "fields": {
+   "code": "ari",
+   "name": "สาขาอารีย์",
+   "area": "พญาไท กรุงเทพฯ",
+   "is_hiring": true
+  }
+ },
+ {
+  "model": "recruitment.site",
+  "pk": 3,
+  "fields": {
+   "code": "bangna",
+   "name": "คลังสินค้าบางนา",
+   "area": "บางนา กรุงเทพฯ",
+   "is_hiring": true
+  }
+ },
+ {
+  "model": "recruitment.site",
+  "pk": 4,
+  "fields": {
+   "code": "rangsit",
+   "name": "สาขารังสิต",
+   "area": "ธัญบุรี ปทุมธานี",
+   "is_hiring": true
+  }
+ },
+ {
+  "model": "recruitment.site",
+  "pk": 5,
+  "fields": {
+   "code": "nonthaburi",
+   "name": "สาขางามวงศ์วาน",
+   "area": "เมืองนนทบุรี นนทบุรี",
+   "is_hiring": true
+  }
+ },
+ {
+  "model": "recruitment.site",
+  "pk": 6,
+  "fields": {
+   "code": "chiangmai",
+   "name": "สาขานิมมาน",
+   "area": "เมืองเชียงใหม่ เชียงใหม่",
+   "is_hiring": true
+  }
+ },
+ {
+  "model": "recruitment.site",
+  "pk": 7,
+  "fields": {
+   "code": "khonkaen",
+   "name": "คลังสินค้าขอนแก่น",
+   "area": "เมืองขอนแก่น ขอนแก่น",
+   "is_hiring": true
+  }
+ },
+ {
+  "model": "recruitment.site",
+  "pk": 8,
+  "fields": {
+   "code": "pattaya",
+   "name": "สาขาพัทยากลาง",
+   "area": "บางละมุง ชลบุรี",
+   "is_hiring": true
+  }
+ }
+]
