@@ -1,29 +1,22 @@
-import { EmployeeDetailScreen } from "@/features/employees/EmployeeDetailScreen";
+import { Suspense } from "react";
 import { EMPLOYEES } from "@/features/employees/sample";
-import { SITE_MANAGERS } from "@/features/applicants/sample";
-import { MASTER_POSITIONS, SITE_RATES } from "@/features/settings/sample";
-import { SITES, TODAY } from "@/features/sample-data";
+import { EmployeePage } from "./EmployeePage";
 
 // Sample data until the API is wired up: every sample employee is built ahead of time.
 export function generateStaticParams() {
   return EMPLOYEES.map((e) => ({ code: e.code }));
 }
 
-export default async function EmployeePage({ params }: { params: Promise<{ code: string }> }) {
+async function Employee({ params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;
+  return <EmployeePage code={decodeURIComponent(code)} />;
+}
+
+// The page shell renders at once; the code from the URL is read inside Suspense.
+export default function Page({ params }: { params: Promise<{ code: string }> }) {
   return (
-    <div className="h-dvh">
-      <EmployeeDetailScreen
-        role="hr"
-        userName="วรรณา ศรีสุข"
-        sites={SITES}
-        siteId="all"
-        today={TODAY}
-        employee={EMPLOYEES.find((e) => e.code === decodeURIComponent(code))}
-        positions={MASTER_POSITIONS}
-        rates={SITE_RATES}
-        managers={SITE_MANAGERS}
-      />
-    </div>
+    <Suspense fallback={null}>
+      <Employee params={params} />
+    </Suspense>
   );
 }
