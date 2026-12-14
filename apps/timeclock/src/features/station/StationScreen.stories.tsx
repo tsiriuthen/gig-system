@@ -1,15 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { DesktopFrame } from "../../storybook/frames";
-import { StationScreen, type StationFeedItem } from "./StationScreen";
+import { StationScreen } from "./StationScreen";
+import { STATION_FEED } from "../demo/sample";
 
-const feed: StationFeedItem[] = [
-  { id: "1", name: "สมชาย ใจดี", action: "clock_in", time: "08:52" },
-  { id: "2", name: "มาลี แสงทอง", action: "clock_in", time: "08:47" },
-  { id: "3", name: "วิทยา ศรีสุข", action: "clock_in", time: "08:45", method: "code" },
-  { id: "4", name: "อรุณี พรหมมา", action: "break_start", time: "08:40" },
-  { id: "5", name: "ธนพล วงศ์ใหญ่", action: "clock_out", time: "08:31" },
-  { id: "6", name: "กมลา ทองดี", action: "clock_in", time: "08:29" },
-];
+const feed = STATION_FEED;
 
 const meta = {
   title: "Timeclock/Station/Home",
