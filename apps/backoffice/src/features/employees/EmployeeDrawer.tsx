@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { ExpandIcon, XIcon } from "../shell/icons";
 import type { ActionContext } from "../applicants/ActionPanel";
@@ -55,14 +56,14 @@ export function EmployeeDrawer({
             <div className="mt-1"><StatusBadges employee={e} today={ctx.today} withType /></div>
           </div>
           <div className="ml-auto flex shrink-0 items-center gap-1">
-            <a
+            <Link
               href={fullHref}
               className="btn btn-ghost btn-sm gap-1.5 text-primary"
               onClick={onOpenFull ? (ev) => { ev.preventDefault(); onOpenFull(e.code); } : undefined}
             >
               <ExpandIcon className="size-4" />
               ดูข้อมูลเต็ม
-            </a>
+            </Link>
             <button type="button" className="btn btn-ghost btn-sm btn-square" aria-label="ปิด" onClick={onClose}>
               <XIcon className="size-5" />
             </button>

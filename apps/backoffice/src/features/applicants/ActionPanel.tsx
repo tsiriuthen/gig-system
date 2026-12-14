@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import type { Site } from "../shell/AppShell";
 import type { Role } from "../shell/nav";
@@ -285,7 +286,7 @@ export function ActionPanel({
         )}
         {ap.employment && <Summary employment={ap.employment} ctx={ctx} />}
         <div className="flex flex-wrap gap-2">
-          <a className="btn btn-outline btn-sm" href={`/employees/${ap.employeeCode}`}>ดูข้อมูลพนักงาน</a>
+          <Link className="btn btn-outline btn-sm" href={`/employees/${ap.employeeCode}`}>ดูข้อมูลพนักงาน</Link>
           {!ap.pinSet && ap.pinEmail && allowed("resend_pin_email") && (
             <button type="button" className={`btn btn-sm ${ap.pinEmail.sent ? "btn-ghost text-primary" : "btn-primary"}`} onClick={() => handlers.onResendPin?.()}>
               ส่งลิงก์ตั้ง PIN ใหม่

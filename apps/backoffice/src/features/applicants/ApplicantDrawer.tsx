@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef } from "react";
 import type { Site } from "../shell/AppShell";
 import { ExpandIcon, XIcon } from "../shell/icons";
@@ -61,14 +62,14 @@ export function ApplicantDrawer({
             </p>
           </div>
           <div className="ml-auto flex shrink-0 items-center gap-1">
-            <a
+            <Link
               href={fullHref}
               className="btn btn-ghost btn-sm gap-1.5 text-primary"
               onClick={onOpenFull ? (e) => { e.preventDefault(); onOpenFull(ap.id); } : undefined}
             >
               <ExpandIcon className="size-4" />
               ดูข้อมูลเต็ม
-            </a>
+            </Link>
             <button type="button" className="btn btn-ghost btn-sm btn-square" aria-label="ปิด" onClick={onClose}>
               <XIcon className="size-5" />
             </button>

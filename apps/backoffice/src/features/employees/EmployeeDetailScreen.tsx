@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import type { SiteRate } from "../settings/types";
 import { useEffect, useState } from "react";
 import { AppShell, type Site, type SiteSelection } from "../shell/AppShell";
@@ -67,10 +68,10 @@ export function EmployeeDetailScreen({
   };
 
   const back = (
-    <a href={listHref} className="btn btn-ghost btn-sm gap-1 text-primary" onClick={onBack ? (ev) => { ev.preventDefault(); onBack(); } : undefined}>
+    <Link href={listHref} className="btn btn-ghost btn-sm gap-1 text-primary" onClick={onBack ? (ev) => { ev.preventDefault(); onBack(); } : undefined}>
       <ChevronLeftIcon className="size-4" />
       กลับไปรายชื่อพนักงาน
-    </a>
+    </Link>
   );
 
   const card = "rounded-box border border-base-300 bg-base-100 px-6 py-5";

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import type { SiteRate } from "../settings/types";
 import { AppShell, type Site, type SiteSelection } from "../shell/AppShell";
 import { ChevronLeftIcon, RefreshIcon } from "../shell/icons";
@@ -48,10 +49,10 @@ export function ApplicantDetailScreen({
   };
 
   const back = (
-    <a href={listHref} className="btn btn-ghost btn-sm gap-1 text-primary" onClick={onBack ? (e) => { e.preventDefault(); onBack(); } : undefined}>
+    <Link href={listHref} className="btn btn-ghost btn-sm gap-1 text-primary" onClick={onBack ? (e) => { e.preventDefault(); onBack(); } : undefined}>
       <ChevronLeftIcon className="size-4" />
       กลับไปรายการใบสมัคร
-    </a>
+    </Link>
   );
 
   const waiting = ap && (ap.status === "reviewing" || ap.status === "awaiting_approval");

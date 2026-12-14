@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { FieldLabel } from "@gig/ui";
 import { AuthCard } from "./AuthCard";
@@ -28,7 +29,7 @@ export function ForgotPasswordScreen({
     if (valid && !submitting) onSubmit?.(email.trim());
   };
 
-  const back = <a href={loginHref} className="link link-primary no-underline hover:underline">กลับไปหน้าเข้าสู่ระบบ</a>;
+  const back = <Link href={loginHref} className="link link-primary no-underline hover:underline">กลับไปหน้าเข้าสู่ระบบ</Link>;
 
   if (sent) {
     return (

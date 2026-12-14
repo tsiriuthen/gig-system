@@ -105,7 +105,7 @@ export function NewEmployeeScreen({
           <p className="mt-1">รหัสพนักงาน <span className="font-semibold tabular-nums">{saved}</span></p>
           <p className="mt-1 text-sm">ส่งลิงก์ตั้ง PIN ไปที่ {f.email} แล้ว ลงเวลาได้หลังตั้ง PIN</p>
           <div className="mt-5 flex justify-center gap-2">
-            <a href={`/employees/${saved}`} className="btn btn-primary btn-sm">ดูข้อมูลพนักงาน</a>
+            <Link href={`/employees/${saved}`} className="btn btn-primary btn-sm">ดูข้อมูลพนักงาน</Link>
             <button type="button" className="btn btn-ghost btn-sm" onClick={() => { setF(EMPTY); setTried(false); setSaved(undefined); }}>เพิ่มอีกคน</button>
           </div>
         </div>
