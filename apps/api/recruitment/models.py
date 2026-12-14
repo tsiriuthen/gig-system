@@ -62,6 +62,8 @@ class Site(models.Model):
     open_days = models.JSONField(default=all_days, help_text="Day codes, e.g. [\"mon\", \"sat\"]")
     opens_at = models.TimeField(default=time(10, 0))
     closes_at = models.TimeField(default=time(22, 0))
+    # Clocking in more than this many minutes after the shift starts counts as late (R7-Q2).
+    late_after_minutes = models.PositiveSmallIntegerField(default=15)
 
     class Meta:
         ordering = ["id"]
