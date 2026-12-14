@@ -2,7 +2,8 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { fn } from "storybook/test";
 import { EmployeeDetailScreen } from "./EmployeeDetailScreen";
 import { EMPLOYEES } from "./sample";
-import { POSITIONS, RATES, SITE_MANAGERS } from "../applicants/sample";
+import { SITE_MANAGERS } from "../applicants/sample";
+import { MASTER_POSITIONS, SITE_RATES } from "../settings/sample";
 import { SITES, TODAY } from "../sample-data";
 import { DesktopFrame } from "../../storybook/frames";
 
@@ -20,8 +21,8 @@ const meta = {
     siteId: "all",
     today: TODAY,
     employee: by("EMP-0142"),
-    positions: POSITIONS,
-    rates: RATES,
+    positions: MASTER_POSITIONS,
+    rates: SITE_RATES,
     managers: SITE_MANAGERS,
     badges: { applicants: 4, offsite: 2, "time-entries": 1 },
     onAction: fn(),
@@ -93,3 +94,18 @@ export const CancelLeave: Story = { args: { initialCancelLeaveId: "lv1" } };
 export const ManagerLeave: Story = { args: { employee: by("EMP-0015"), role: "manager", userName: "ปกรณ์ มีสุข", sites: SITES.slice(0, 2) } };
 
 export const NotFound: Story = { args: { employee: undefined } };
+
+/** จ้างซ้ำในสาขาและตำแหน่งที่ยังไม่ได้ตั้งค่าแรงใน Master: ส่งไม่ได้ */
+export const RehireRateNotSet: Story = {
+  args: { employee: { ...by("EMP-0119")!, positionId: "host" }, initialMode: "rehire", showErrors: true },
+};
+
+/** ขยายช่วงจ้างในตำแหน่งที่ปิดใช้งานแล้ว (R16-Q2): ต้องขอจ้างซ้ำในตำแหน่งอื่นแทน */
+export const ExtendInactivePosition: Story = {
+  args: {
+    employee: by("EMP-0131"),
+    positions: MASTER_POSITIONS.map((p) => (p.id === "server" ? { ...p, inactive: true } : p)),
+    initialMode: "extend",
+    showErrors: true,
+  },
+};

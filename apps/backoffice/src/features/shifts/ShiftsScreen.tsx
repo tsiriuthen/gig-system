@@ -81,7 +81,7 @@ export function ShiftsScreen({
   const run = (code: string, action: EmployeeAction) => {
     const e = list.find((x) => x.code === code);
     if (!e) return;
-    setList(list.map((x) => (x.code === code ? applyEmployeeAction(x, action, userName, today, { sites, positions: [], rates: {} }) : x)));
+    setList(list.map((x) => (x.code === code ? applyEmployeeAction(x, action, userName, today, { sites, positions: [], rates: [] }) : x)));
     setToast(employeeMessage(action, e, {}));
     close();
     onAction?.(code, action);

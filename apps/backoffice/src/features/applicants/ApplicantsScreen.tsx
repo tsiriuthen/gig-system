@@ -1,5 +1,6 @@
 "use client";
 
+import type { SiteRate } from "../settings/types";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AppShell, type Site, type SiteSelection } from "../shell/AppShell";
 import { RefreshIcon, SearchIcon } from "../shell/icons";
@@ -29,7 +30,7 @@ export interface ApplicantsScreenProps {
   today: string;
   applicants: Applicant[];
   positions: Position[];
-  rates: Record<string, Record<string, number>>;
+  rates: SiteRate[];
   managers: Record<string, string>;
   /** Other menu badges; the "ใบสมัคร" badge is counted from `applicants`. */
   badges?: Partial<Record<NavKey, number>>;

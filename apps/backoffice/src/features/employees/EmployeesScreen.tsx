@@ -1,5 +1,6 @@
 "use client";
 
+import type { SiteRate } from "../settings/types";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AppShell, type Site, type SiteSelection } from "../shell/AppShell";
@@ -34,7 +35,7 @@ export interface EmployeesScreenProps {
   today: string;
   employees: Employee[];
   positions: Position[];
-  rates: Record<string, Record<string, number>>;
+  rates: SiteRate[];
   managers: Record<string, string>;
   /** Other menu badges; the "พนักงาน" badge is counted from `employees`. */
   badges?: Partial<Record<NavKey, number>>;

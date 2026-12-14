@@ -1,6 +1,6 @@
 import { PayrollScreen } from "@/features/payroll/PayrollScreen";
 import { PAY_APPROVALS, PAY_ENTRIES } from "@/features/payroll/sample";
-import { POSITIONS } from "@/features/applicants/sample";
+import { MASTER_POSITIONS } from "@/features/settings/sample";
 import { EMPLOYEES } from "@/features/employees/sample";
 import { SITES, TODAY } from "@/features/sample-data";
 
@@ -17,7 +17,7 @@ export default function PayrollPage() {
         employees={EMPLOYEES}
         entries={PAY_ENTRIES}
         approvals={PAY_APPROVALS}
-        positions={POSITIONS}
+        positions={MASTER_POSITIONS}
       />
     </div>
   );

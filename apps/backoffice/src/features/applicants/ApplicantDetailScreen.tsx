@@ -1,5 +1,6 @@
 "use client";
 
+import type { SiteRate } from "../settings/types";
 import { useEffect, useState } from "react";
 import { AppShell, type Site, type SiteSelection } from "../shell/AppShell";
 import { ChevronLeftIcon } from "../shell/icons";
@@ -19,7 +20,7 @@ export interface ApplicantDetailScreenProps {
   /** Missing: the id is wrong, or a site manager opened one not sent to their site. */
   applicant?: Applicant;
   positions: Position[];
-  rates: Record<string, Record<string, number>>;
+  rates: SiteRate[];
   managers: Record<string, string>;
   badges?: Partial<Record<NavKey, number>>;
   listHref?: string;

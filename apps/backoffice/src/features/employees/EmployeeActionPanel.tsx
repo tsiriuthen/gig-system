@@ -6,6 +6,8 @@ import { ConfirmDialog } from "../shell/ConfirmDialog";
 import { DateField } from "../shell/DateField";
 import type { Role } from "../shell/nav";
 import type { ActionContext } from "../applicants/ActionPanel";
+import { RateNote } from "../settings/RateNote";
+import { offeredPositions, rateFor } from "../settings/types";
 import type { EmployeeAction } from "./actions";
 import { currentTerm, fullName, statusOf, type Employee, type TermRequest } from "./types";
 
@@ -30,7 +32,8 @@ function Box({ tone, children }: { tone: "info" | "warn" | "ok" | "muted" | "dan
 function RequestSummary({ request: r, employee: e, ctx }: { request: TermRequest; employee: Employee; ctx: ActionContext }) {
   const site = ctx.sites.find((s) => s.id === r.siteId)?.name ?? r.siteId;
   const position = ctx.positions.find((p) => p.id === r.positionId)?.name ?? r.positionId;
-  const rate = ctx.rates[r.siteId]?.[r.positionId];
+  const { current, next } = rateFor(ctx.rates, r.siteId, r.positionId, ctx.today);
+  const rate = current?.rate;
   const was = currentTerm(e)?.rate;
   return (
     <dl className="grid grid-cols-[7rem_1fr] gap-x-3 gap-y-1.5 text-sm">
@@ -40,8 +43,9 @@ function RequestSummary({ request: r, employee: e, ctx }: { request: TermRequest
       <dt className="text-muted">ช่วงวันที่</dt><dd>{thaiDate(r.start)} – {thaiDate(r.end)}</dd>
       <dt className="text-muted">ค่าแรง</dt>
       <dd>
-        {rate ? <><span className="font-medium tabular-nums">{rate}</span> บาท/ชม.</> : "–"}
+        {rate ? <><span className="font-medium tabular-nums">{rate}</span> บาท/ชม.</> : <span className="text-amber-900">ยังไม่ได้ตั้งใน Master</span>}
         {rate && was && was !== rate && <span className="text-muted"> (ช่วงก่อน {was})</span>}
+        {next && <span className="block text-xs text-blue-800">{next.rate} บาท/ชม. ถ้าอนุมัติตั้งแต่ {thaiDate(next.from)}</span>}
       </dd>
       {r.note && <><dt className="text-muted">หมายเหตุ</dt><dd>{r.note}</dd></>}
       <dt className="text-muted">ส่งโดย</dt><dd>{r.by} · {thaiDate(r.at)}</dd>
@@ -106,10 +110,12 @@ function TermForm({
   const errors = {
     start: !start ? "เลือกวันเริ่ม" : !extend && start < ctx.today ? "วันเริ่มต้องไม่ก่อนวันนี้" : "",
     end: !end ? "เลือกวันสิ้นสุด" : start && end < start ? "วันสิ้นสุดต้องไม่ก่อนวันเริ่ม" : "",
+    position: ctx.positions.find((p) => p.id === positionId)?.inactive
+      ? extend ? "ตำแหน่งนี้ปิดใช้งานแล้ว ขยายช่วงจ้างไม่ได้ ขอจ้างซ้ำในตำแหน่งอื่นแทน" : "ตำแหน่งนี้ปิดใช้งานแล้ว เลือกตำแหน่งอื่น" : "",
+    rate: rateFor(ctx.rates, siteId, positionId, ctx.today).current ? "" : "ให้แอดมินตั้งค่าแรงก่อน แล้วจึงส่งให้ผู้บริหาร",
   };
-  const ok = !errors.start && !errors.end;
+  const ok = !errors.start && !errors.end && !errors.position && !errors.rate;
   const err = (k: keyof typeof errors) => (tried ? errors[k] : "");
-  const rate = ctx.rates[siteId]?.[positionId];
   const manager = ctx.managers[siteId];
 
   const label = (text: string, control: ReactNode, error?: string) => (
@@ -148,7 +154,7 @@ function TermForm({
           ))}
           {label("ตำแหน่ง", (
             <select aria-label="ตำแหน่ง" className="select w-full" value={positionId} onChange={(ev) => setPositionId(ev.target.value)}>
-              {ctx.positions.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+              {offeredPositions(ctx.positions, e.positionId).map((p) => <option key={p.id} value={p.id}>{p.name}{p.inactive ? " (ปิดใช้งาน)" : ""}</option>)}
             </select>
           ))}
         </div>
@@ -168,10 +174,8 @@ function TermForm({
         <textarea className="textarea w-full" rows={2} maxLength={300} value={note} onChange={(ev) => setNote(ev.target.value)} />
       </label>
 
-      <p className="rounded-box bg-base-200 px-3 py-2 text-sm">
-        ค่าแรง <span className="font-semibold tabular-nums">{rate ?? "–"}</span> บาท/ชม.
-        <span className="block text-xs text-muted">อัตราปัจจุบันของสาขาและตำแหน่งนี้ ล็อกตอนผู้บริหารอนุมัติ (R3-Q3)</span>
-      </p>
+      {tried && errors.position && <p role="alert" className="text-sm text-red-700">{errors.position}</p>}
+      <RateNote rates={ctx.rates} siteId={siteId} positionId={positionId} today={ctx.today} error={tried ? errors.rate : ""} />
 
       <div className="flex justify-end gap-2">
         <button type="button" className="btn btn-ghost btn-sm" onClick={onCancel}>ยกเลิก</button>

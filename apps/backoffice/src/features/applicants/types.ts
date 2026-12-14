@@ -14,6 +14,8 @@ export const TIME_SLOT_LABELS: Record<string, string> = { morning: "เช้า
 export interface Position {
   id: string;
   name: string;
+  /** Switched off in Master: not offered for new hires (R16-Q2). */
+  inactive?: boolean;
 }
 
 /** What HR fills in before sending to the site manager (intake B1). */

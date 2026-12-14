@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { fn } from "storybook/test";
 import { NewEmployeeScreen } from "./NewEmployeeScreen";
 import { EMPLOYEES } from "./sample";
-import { POSITIONS } from "../applicants/sample";
+import { MASTER_POSITIONS } from "../settings/sample";
 import { SITES } from "../sample-data";
 import { DesktopFrame } from "../../storybook/frames";
 
@@ -16,7 +16,7 @@ const meta = {
     userName: "วรรณา ศรีสุข",
     sites: SITES,
     siteId: "all",
-    positions: POSITIONS,
+    positions: MASTER_POSITIONS,
     employees: EMPLOYEES,
     badges: { applicants: 4, offsite: 2, "time-entries": 1 },
     onCreate: fn(() => "EMP-0160"),

@@ -2,7 +2,8 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { fn } from "storybook/test";
 import { EmployeesScreen } from "./EmployeesScreen";
 import { BUSY_EMPLOYEES, DECLINED, EMPLOYEES } from "./sample";
-import { POSITIONS, RATES, SITE_MANAGERS } from "../applicants/sample";
+import { SITE_MANAGERS } from "../applicants/sample";
+import { MASTER_POSITIONS, SITE_RATES } from "../settings/sample";
 import { SITES, TODAY } from "../sample-data";
 import { DesktopFrame } from "../../storybook/frames";
 
@@ -18,8 +19,8 @@ const meta = {
     siteId: "all",
     today: TODAY,
     employees: EMPLOYEES,
-    positions: POSITIONS,
-    rates: RATES,
+    positions: MASTER_POSITIONS,
+    rates: SITE_RATES,
     managers: SITE_MANAGERS,
     badges: { applicants: 4, offsite: 2, "time-entries": 1 },
     onAction: fn(),

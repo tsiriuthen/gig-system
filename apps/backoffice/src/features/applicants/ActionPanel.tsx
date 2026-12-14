@@ -5,6 +5,8 @@ import type { Site } from "../shell/AppShell";
 import type { Role } from "../shell/nav";
 import { thaiDate } from "../dashboard/thaiDate";
 import { DateField } from "../shell/DateField";
+import { RateNote } from "../settings/RateNote";
+import { offeredPositions, rateFor, type SiteRate } from "../settings/types";
 import type { Applicant, Employment, Position } from "./types";
 
 export type PanelMode = "idle" | "reject" | "return" | "approve";
@@ -13,8 +15,8 @@ export interface ActionContext {
   role: Role;
   sites: Site[];
   positions: Position[];
-  /** Hourly wage by site and position. */
-  rates: Record<string, Record<string, number>>;
+  /** Hourly wage by site and position, from Master (settings.md). */
+  rates: SiteRate[];
   /** Site id → manager who approves for it. */
   managers: Record<string, string>;
   today: string;
@@ -34,13 +36,18 @@ const canApprove = (role: Role) => role === "manager" || role === "admin";
 function Summary({ employment: e, ctx }: { employment: Employment; ctx: ActionContext }) {
   const site = ctx.sites.find((s) => s.id === e.siteId)?.name ?? e.siteId;
   const position = ctx.positions.find((p) => p.id === e.positionId)?.name ?? e.positionId;
-  const rate = ctx.rates[e.siteId]?.[e.positionId];
+  const { current, next } = rateFor(ctx.rates, e.siteId, e.positionId, ctx.today);
+  const rate = current?.rate;
   return (
     <dl className="grid grid-cols-[7rem_1fr] gap-x-3 gap-y-1.5 text-sm">
       <dt className="text-muted">สาขา</dt><dd className="font-medium">{site}</dd>
       <dt className="text-muted">ตำแหน่ง</dt><dd className="font-medium">{position}</dd>
       <dt className="text-muted">ช่วงวันที่ทำงาน</dt><dd>{thaiDate(e.start)} – {thaiDate(e.end)}</dd>
-      <dt className="text-muted">ค่าแรง</dt><dd>{rate ? <><span className="font-medium tabular-nums">{rate}</span> บาท/ชม.</> : "–"}</dd>
+      <dt className="text-muted">ค่าแรง</dt>
+      <dd>
+        {rate ? <><span className="font-medium tabular-nums">{rate}</span> บาท/ชม.</> : <span className="text-amber-900">ยังไม่ได้ตั้งใน Master</span>}
+        {next && <span className="block text-xs text-blue-800">{next.rate} บาท/ชม. ถ้าอนุมัติตั้งแต่ {thaiDate(next.from)}</span>}
+      </dd>
       {e.note && <><dt className="text-muted">หมายเหตุ</dt><dd>{e.note}</dd></>}
     </dl>
   );
@@ -108,11 +115,11 @@ function EmploymentForm({
     siteId: !siteId ? "เลือกสาขา" : "",
     start: !start ? "เลือกวันเริ่ม" : start < ctx.today ? "วันเริ่มต้องไม่ก่อนวันนี้" : "",
     end: !end ? "เลือกวันสิ้นสุด" : start && end < start ? "วันสิ้นสุดต้องไม่ก่อนวันเริ่ม" : "",
-    positionId: !positionId ? "เลือกตำแหน่ง" : "",
+    positionId: !positionId ? "เลือกตำแหน่ง" : ctx.positions.find((p) => p.id === positionId)?.inactive ? "ตำแหน่งนี้ปิดใช้งานแล้ว เลือกตำแหน่งอื่น" : "",
+    rate: siteId && positionId && !rateFor(ctx.rates, siteId, positionId, ctx.today).current ? "ให้แอดมินตั้งค่าแรงก่อน แล้วจึงส่งให้ผู้บริหาร" : "",
   };
   const ok = Object.values(errors).every((e) => !e);
   const err = (k: keyof typeof errors) => (tried ? errors[k] : "");
-  const rate = siteId && positionId ? ctx.rates[siteId]?.[positionId] : undefined;
 
   const preferred = ctx.sites.filter((s) => ap.preferredSites.includes(s.id));
   const others = ctx.sites.filter((s) => !ap.preferredSites.includes(s.id));
@@ -162,18 +169,14 @@ function EmploymentForm({
       {field("ตำแหน่ง", "positionId",
         <select aria-label="ตำแหน่ง" className={`select w-full ${err("positionId") ? "select-error" : ""}`} value={positionId} aria-invalid={!!err("positionId")} onChange={(e) => setPositionId(e.target.value)}>
           <option value="" disabled>เลือกตำแหน่ง</option>
-          {ctx.positions.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+          {offeredPositions(ctx.positions, ap.employment?.positionId).map((p) => <option key={p.id} value={p.id}>{p.name}{p.inactive ? " (ปิดใช้งาน)" : ""}</option>)}
         </select>,
       )}
       <label className="block">
         <span className="mb-1 block text-sm font-medium">หมายเหตุ <span className="font-normal text-muted">(ไม่บังคับ)</span></span>
         <textarea className="textarea w-full" rows={2} maxLength={500} placeholder="ตัวอย่าง ขอเริ่มหลังสอบปลายภาค" value={note} onChange={(e) => setNote(e.target.value)} />
       </label>
-      <p className="rounded-field bg-base-200 px-3 py-2 text-sm">
-        ค่าแรง{" "}
-        {rate ? <><span className="font-semibold tabular-nums">{rate}</span> บาท/ชม.</> : <span className="text-muted">เลือกสาขาและตำแหน่งก่อน</span>}
-        <span className="block text-xs text-muted">ล็อกอัตรานี้ตลอดช่วงจ้างเมื่อผู้บริหารอนุมัติ</span>
-      </p>
+      <RateNote rates={ctx.rates} siteId={siteId} positionId={positionId} today={ctx.today} error={err("rate")} />
       <div className="flex items-center gap-2 pt-1">
         <button type="button" className="btn btn-outline btn-error btn-sm" onClick={onReject}>ไม่รับ</button>
         <button type="submit" className="btn btn-primary btn-sm ml-auto">ส่งให้ผู้บริหาร</button>

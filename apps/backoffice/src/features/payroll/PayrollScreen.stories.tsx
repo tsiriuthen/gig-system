@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { fn } from "storybook/test";
 import { PayrollScreen } from "./PayrollScreen";
 import { MANY_EMPLOYEES, MANY_PAY_ENTRIES, PAY_APPROVALS, PAY_ENTRIES, adjust } from "./sample";
-import { POSITIONS } from "../applicants/sample";
+import { MASTER_POSITIONS } from "../settings/sample";
 import { EMPLOYEES } from "../employees/sample";
 import { SITES, TODAY } from "../sample-data";
 import { DesktopFrame } from "../../storybook/frames";
@@ -21,7 +21,7 @@ const meta = {
     employees: EMPLOYEES,
     entries: PAY_ENTRIES,
     approvals: PAY_APPROVALS,
-    positions: POSITIONS,
+    positions: MASTER_POSITIONS,
     badges: { applicants: 1, offsite: 3, "time-entries": 4 },
     onAction: fn(),
     onSiteChange: fn(),

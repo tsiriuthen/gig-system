@@ -1,4 +1,5 @@
 import { thaiDate } from "../dashboard/thaiDate";
+import { rateFor, type SiteRate } from "../settings/types";
 import type { Site } from "../shell/AppShell";
 import type { Role } from "../shell/nav";
 import type { Position } from "../applicants/types";
@@ -20,7 +21,7 @@ export type EmployeeAction =
 export interface EmployeeContext {
   sites: Site[];
   positions: Position[];
-  rates: Record<string, Record<string, number>>;
+  rates: SiteRate[];
 }
 
 const dateRange = (a: string, b: string) => (a === b ? thaiDate(a) : `${thaiDate(a)} – ${thaiDate(b)}`);
@@ -47,7 +48,8 @@ export function applyEmployeeAction(e: Employee, action: EmployeeAction, by: str
     case "approveRequest": {
       const r = e.request;
       if (!r) return e;
-      const rate = ctx.rates[r.siteId]?.[r.positionId] ?? 0;
+      // Locked at the rate in effect on the approval day (R3-Q3, R16-Q3).
+      const rate = rateFor(ctx.rates, r.siteId, r.positionId, today).current?.rate ?? 0;
       return {
         ...e,
         siteId: r.siteId,

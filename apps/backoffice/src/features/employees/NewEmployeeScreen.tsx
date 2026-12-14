@@ -145,7 +145,7 @@ export function NewEmployeeScreen({
               {field("ตำแหน่ง", "positionId", (
                 <select aria-label="ตำแหน่ง" className={`select w-full ${err("positionId") ? "select-error" : ""}`} value={f.positionId} onChange={(ev) => set("positionId", ev.target.value)}>
                   <option value="" disabled>เลือกตำแหน่ง</option>
-                  {positions.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                  {positions.filter((p) => !p.inactive).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
                 </select>
               ))}
             </div>

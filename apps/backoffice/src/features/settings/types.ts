@@ -71,6 +71,14 @@ export function rateOn(r: SiteRate | undefined, date: string) {
   return { current, next };
 }
 
+/** The rate for a site and position on a day, from Master. */
+export const rateFor = (rates: SiteRate[], siteId: string, positionId: string, date: string) =>
+  rateOn(rates.find((r) => r.siteId === siteId && r.positionId === positionId), date);
+
+/** Positions to offer in a hiring form: active ones, plus the one already picked. */
+export const offeredPositions = <T extends { id: string; inactive?: boolean }>(positions: T[], picked?: string) =>
+  positions.filter((p) => !p.inactive || p.id === picked);
+
 export const NAME_MAX = 40;
 
 export function positionError(name: string, positions: MasterPosition[], selfId?: string) {
