@@ -143,7 +143,18 @@ export function useShell(nav: NavKey): Shell | null {
     else if (s.status === "signed_in" && !allowed) router.replace("/");
   }, [s.status, allowed, router]);
 
-  if (s.status !== "signed_in" || !allowed) return null;
+  const shell = toShell(s, router);
+  return allowed ? shell : null;
+}
+
+/** The signed-in user's shell without any redirect, e.g. for the loading screen. null when nobody is signed in yet. */
+export function useSignedInShell(): Shell | null {
+  const s = useSyncExternalStore(subscribe, read, () => LOADING);
+  return toShell(s, useRouter());
+}
+
+function toShell(s: State, router: ReturnType<typeof useRouter>): Shell | null {
+  if (s.status !== "signed_in") return null;
   const { me, siteId, waiting } = s;
   return {
     me: me.code,
