@@ -116,7 +116,14 @@ export function RatesSection({
           </div>
         ) : (
           <>
-            <table className="table">
+            <table className="table min-w-[50rem] table-fixed">
+              <colgroup>
+                <col />
+                <col className="w-44" />
+                <col className="w-56" />
+                <col className="w-44" />
+                <col className="w-20" />
+              </colgroup>
               <thead>
                 <tr className="border-base-300 text-muted">
                   <th>สาขา · ตำแหน่ง</th><th className="text-right">อัตราตอนนี้ (บาท/ชม.)</th><th>ตั้งไว้ล่วงหน้า</th><th>แก้ล่าสุด</th><th><span className="sr-only">จัดการ</span></th>

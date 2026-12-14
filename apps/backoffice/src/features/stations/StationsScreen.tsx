@@ -280,7 +280,15 @@ export function StationsScreen({
                   )}
                 </div>
               ) : (
-                <table className="table whitespace-nowrap">
+                <table className="table min-w-[56rem] table-fixed whitespace-nowrap">
+                  <colgroup>
+                    <col />
+                    <col className="w-32" />
+                    <col className="w-32" />
+                    <col className="w-34" />
+                    <col className="w-60" />
+                    <col className="w-28" />
+                  </colgroup>
                   <thead>
                     <tr className="border-base-300 text-muted">
                       <th>เครื่อง</th>

@@ -213,7 +213,16 @@ export function PayrollScreen({
                 </div>
               ) : (
                 <>
-                  <table className="table whitespace-nowrap">
+                  <table className="table min-w-[56rem] table-fixed whitespace-nowrap">
+                    <colgroup>
+                      <col />
+                      <col className="w-36" />
+                      <col className="w-22" />
+                      <col className="w-20" />
+                      <col className="w-30" />
+                      <col className="w-40" />
+                      <col className="w-24" />
+                    </colgroup>
                     <thead>
                       <tr className="border-base-300 text-muted">
                         <th>พนักงาน</th><th>สาขา · ตำแหน่ง</th><th className="text-right">ชั่วโมง</th><th className="text-right">อัตรา</th>

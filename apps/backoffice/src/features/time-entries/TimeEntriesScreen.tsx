@@ -231,7 +231,16 @@ export function TimeEntriesScreen({
                 )}
               </div>
             ) : (
-              <table className="table whitespace-nowrap">
+              <table className="table min-w-[58rem] table-fixed whitespace-nowrap">
+                <colgroup>
+                  <col />
+                  <col className="w-38" />
+                  <col className="w-32" />
+                  <col className="w-20" />
+                  <col className="w-20" />
+                  <col className="w-26" />
+                  <col className="w-48" />
+                </colgroup>
                 <thead>
                   <tr className="border-base-300 text-muted">
                     <th>พนักงาน</th>

@@ -82,7 +82,7 @@ export function AppShell({
           </div>
         </header>
 
-        <main className="min-h-0 flex-1 overflow-y-auto px-8 py-6">
+        <main className="min-h-0 flex-1 overflow-y-auto px-8 py-6 [scrollbar-gutter:stable]">
           <div className="mb-6 flex items-end justify-between gap-4">
             <h1 className="text-2xl font-semibold">{title}</h1>
             {headerAside}

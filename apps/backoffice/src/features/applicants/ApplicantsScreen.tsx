@@ -201,7 +201,16 @@ export function ApplicantsScreen({
                 )}
               </div>
             ) : (
-              <table className="table whitespace-nowrap">
+              <table className="table min-w-[62rem] table-fixed whitespace-nowrap">
+                <colgroup>
+                  <col className="w-32" />
+                  <col className="w-64" />
+                  <col className="w-36" />
+                  <col />
+                  {showSentTo && <col className="w-30" />}
+                  <col className="w-24" />
+                  <col className="w-40" />
+                </colgroup>
                 <thead>
                   <tr className="border-base-300 text-muted">
                     <th>เลขที่</th>
