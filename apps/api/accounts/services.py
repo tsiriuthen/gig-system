@@ -1,9 +1,11 @@
+import logging
 from datetime import timedelta
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.tokens import default_token_generator
 from django.core.mail import send_mail
+from django.db.models import Q
 from django.utils import timezone
 from django.utils.encoding import force_bytes, force_str
 from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
@@ -86,3 +88,54 @@ def send_reset_email(user) -> None:
         None,
         [user.email],
     )
+
+
+# --- Accounts made by an admin or HR (settings.md, sites.md) -----------------------------
+
+log = logging.getLogger(__name__)
+
+
+def email_taken(email: str) -> bool:
+    return User.objects.filter(Q(username__iexact=email) | Q(email__iexact=email)).exists()
+
+
+def log_change(profile, by, text: str) -> None:
+    from accounts.models import AccountChange
+
+    AccountChange.objects.create(profile=profile, at=timezone.now(), by=by, text=text)
+
+
+def create_account(employee, role: str, by, text: str):
+    """A login for a permanent employee with no password yet; call `invite` after the commit.
+    The caller checks `email_taken` first."""
+    from accounts.models import StaffProfile
+
+    user = User(username=employee.email, email=employee.email, first_name=employee.first_name, last_name=employee.last_name)
+    user.set_unusable_password()
+    user.save()
+    profile = StaffProfile.objects.create(user=user, code=employee.code, role=role)
+    log_change(profile, by, text)
+    return profile
+
+
+def invite(profile) -> bool:
+    """Emails the set-password link. A failure leaves the account; it can be sent again, or the
+    person can use forgot password."""
+    user = profile.user
+    link = f"{settings.BACKOFFICE_URL}/reset-password?token={reset_token(user)}"
+    minutes = settings.PASSWORD_RESET_TIMEOUT // 60
+    try:
+        send_mail(
+            "ตั้งรหัสผ่าน Gig Backoffice",
+            f"สวัสดีคุณ{user.get_full_name()}\n\n"
+            f"คุณได้รับบัญชี Gig Backoffice แล้ว กดลิงก์นี้เพื่อตั้งรหัสผ่าน ลิงก์ใช้ได้ครั้งเดียวภายใน {minutes} นาที\n{link}\n\n"
+            f"ถ้าลิงก์หมดอายุ ไปที่ {settings.BACKOFFICE_URL}/forgot-password แล้วใส่อีเมลนี้",
+            None,
+            [user.email],
+        )
+    except Exception:
+        log.exception("Set-password email to account %s failed", profile.pk)
+        return False
+    profile.invited_at = timezone.now()
+    profile.save(update_fields=["invited_at"])
+    return True

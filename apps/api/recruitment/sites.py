@@ -1,10 +1,8 @@
 """Backoffice API for sites (backoffice/sites.md), mounted at /api/backoffice/sites/. HR and
 admins only: details, the late threshold, location, the manager team, closing and reopening."""
 
-import logging
 from datetime import time
 
-from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404
@@ -15,15 +13,13 @@ from rest_framework.response import Response
 
 from accounts.authentication import staff
 from accounts.models import StaffProfile
-from accounts.services import send_reset_email
+from accounts import services as accounts
 from employees import records
 from employees.models import DAYS, Employee
 from recruitment.models import Site, SiteChange
 from recruitment.services import BANGKOK
 from stations.backoffice import IsStationAdmin
 from stations.models import Station
-
-log = logging.getLogger(__name__)
 
 # Staff who keep a site open (R12-Q3).
 KEEPS_OPEN = (records.ACTIVE, records.UPCOMING, records.SUSPENDED)
@@ -210,28 +206,20 @@ def add_manager(request, code: str):
     if profile and site.managers.filter(pk=profile.pk).exists():
         return _bad("already_manager", "อยู่ในทีมผู้บริหารของสาขานี้แล้ว")
     name = profile.name if profile else f"{e.first_name} {e.last_name}"
-    new_user = None
+    new_account = None
     with transaction.atomic():
         if profile is None:
-            User = get_user_model()
-            if User.objects.filter(Q(username__iexact=e.email) | Q(email__iexact=e.email)).exists():
+            if accounts.email_taken(e.email):
                 return _bad("email_taken", f"อีเมล {e.email} มีบัญชี backoffice อื่นใช้อยู่ แก้อีเมลของพนักงานก่อน")
-            user = User(username=e.email, email=e.email, first_name=e.first_name, last_name=e.last_name)
-            user.set_unusable_password()
-            user.save()
-            profile = StaffProfile.objects.create(user=user, code=e.code, role=StaffProfile.Role.MANAGER)
-            new_user = user
+            profile = new_account = accounts.create_account(
+                e, StaffProfile.Role.MANAGER, staff(request), f"สร้างบัญชีผู้บริหารสถานที่ตอนเพิ่มเข้าทีม{site.name}",
+            )
             _log(site, staff(request), f"เพิ่ม{name}เข้าทีมผู้บริหาร และส่งอีเมลตั้งรหัสผ่าน")
         else:
             _log(site, staff(request), f"เพิ่ม{name}เข้าทีมผู้บริหาร")
         profile.sites.add(site)
-    if new_user:
-        # After the account is saved: a failed email leaves the account, and the new manager
-        # can get another link with forgot password.
-        try:
-            send_reset_email(new_user)
-        except Exception:
-            log.exception("Set-password email to new manager %s failed", new_user.pk)
+    if new_account:
+        accounts.invite(new_account)  # A failure is logged; the new manager can use forgot password.
     return _fresh(code)
 
 

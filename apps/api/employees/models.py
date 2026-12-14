@@ -24,6 +24,9 @@ class HourlyRate(models.Model):
     position = models.ForeignKey(Position, on_delete=models.PROTECT, related_name="rates")
     rate = models.DecimalField(max_digits=8, decimal_places=2)
     effective_from = models.DateField()
+    # Blank for rates loaded by seed_backoffice.
+    set_by = models.ForeignKey("accounts.StaffProfile", on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    set_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ["site", "position", "effective_from"]
@@ -38,6 +41,28 @@ class HourlyRate(models.Model):
     def on(cls, site, position, day):
         """The rate in effect on `day`, or None when none has been set yet."""
         return cls.objects.filter(site=site, position=position, effective_from__lte=day).order_by("-effective_from").first()
+
+
+class PositionChange(models.Model):
+    """Who added, renamed or switched a position off (settings.md)."""
+
+    position = models.ForeignKey(Position, on_delete=models.CASCADE, related_name="changes")
+    at = models.DateTimeField()
+    by = models.ForeignKey("accounts.StaffProfile", on_delete=models.SET_NULL, null=True, related_name="+")
+    text = models.CharField(max_length=200)
+
+    class Meta:
+        ordering = ["at", "id"]
+
+
+class LeaveQuota(models.Model):
+    """Days a year for permanent staff, every site (R10-Q6). One row; without it the legal minimums apply."""
+
+    sick = models.PositiveSmallIntegerField(default=30)
+    personal = models.PositiveSmallIntegerField(default=3)
+    vacation = models.PositiveSmallIntegerField(default=6)
+    updated_at = models.DateTimeField(null=True, blank=True)
+    updated_by = models.ForeignKey("accounts.StaffProfile", on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
 
 
 class EmployeeCodeSequence(models.Model):
