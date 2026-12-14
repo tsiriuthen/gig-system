@@ -43,6 +43,17 @@
       "port": 3002
     },
     {
+      "name": "api",
+      "runtimeExecutable": "apps/api/.venv/Scripts/python",
+      "runtimeArgs": [
+        "apps/api/manage.py",
+        "runserver",
+        "8000",
+        "--noreload"
+      ],
+      "port": 8000
+    },
+    {
       "name": "storybook-static",
       "runtimeExecutable": "python",
       "runtimeArgs": [

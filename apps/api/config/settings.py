@@ -47,6 +47,7 @@ INSTALLED_APPS = [
     'corsheaders',
     # local
     'core',
+    'recruitment',
 ]
 
 MIDDLEWARE = [
@@ -136,10 +137,18 @@ MAILERS = {
 
 
 # CORS (Next.js frontend)
-CORS_ALLOWED_ORIGINS = env.list('CORS_ALLOWED_ORIGINS', default=['http://localhost:3000'])
+# timeclock :3000, recruit :3001, backoffice :3002
+CORS_ALLOWED_ORIGINS = env.list(
+    'CORS_ALLOWED_ORIGINS',
+    default=['http://localhost:3000', 'http://localhost:3001', 'http://localhost:3002'],
+)
 
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': [
         'rest_framework.authentication.SessionAuthentication',
     ],
+    'DEFAULT_THROTTLE_RATES': {
+        # Application sends per IP address (recruitment.views.ApplicationThrottle).
+        'applications': env('APPLICATION_THROTTLE_RATE', default='10/hour'),
+    },
 }
