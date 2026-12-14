@@ -1,14 +1,14 @@
 "use client";
 
 import type { SiteRate } from "../settings/types";
-import { useEffect, useState } from "react";
 import { AppShell, type Site, type SiteSelection } from "../shell/AppShell";
-import { ChevronLeftIcon } from "../shell/icons";
+import { ChevronLeftIcon, RefreshIcon } from "../shell/icons";
 import type { NavKey, Role } from "../shell/nav";
 import { thaiDate } from "../dashboard/thaiDate";
 import { ActionPanel, type PanelMode } from "./ActionPanel";
 import { ApplicantHistory, ApplicantInfo } from "./ApplicantInfo";
-import { actionMessage, applyAction, type ApplicantAction } from "./actions";
+import type { ApplicantAction, Notice } from "./actions";
+import { NoticeToast } from "./Notice";
 import { APPLICANT_STATUS, daysBetween, waitLabel, type Applicant, type Position } from "./types";
 
 export interface ApplicantDetailScreenProps {
@@ -23,35 +23,28 @@ export interface ApplicantDetailScreenProps {
   rates: SiteRate[];
   managers: Record<string, string>;
   badges?: Partial<Record<NavKey, number>>;
+  state?: "ready" | "loading" | "error";
+  /** An action is being sent: the buttons wait. */
+  busy?: boolean;
+  notice?: Notice | null;
   listHref?: string;
   initialMode?: PanelMode;
   showErrors?: boolean;
   onAction?: (id: string, action: ApplicantAction) => void;
   /** Stories: called instead of following the back link. */
   onBack?: () => void;
+  onRetry?: () => void;
   onSiteChange?: (siteId: SiteSelection) => void;
   onSignOut?: () => void;
 }
 
 /** The whole application on its own page, opened from "ดูข้อมูลเต็ม" in the drawer. */
 export function ApplicantDetailScreen({
-  role, userName, sites, siteId, today, applicant, positions, rates, managers, badges = {}, listHref = "/applicants",
-  initialMode, showErrors, onAction, onBack, onSiteChange, onSignOut,
+  role, userName, sites, siteId, today, applicant: ap, positions, rates, managers, badges = {}, state = "ready", busy = false, notice,
+  listHref = "/applicants", initialMode, showErrors, onAction, onBack, onRetry, onSiteChange, onSignOut,
 }: ApplicantDetailScreenProps) {
-  const [ap, setAp] = useState(applicant);
-  const [toast, setToast] = useState("");
-
-  useEffect(() => {
-    if (!toast) return;
-    const t = setTimeout(() => setToast(""), 4000);
-    return () => clearTimeout(t);
-  }, [toast]);
-
   const run = (action: ApplicantAction) => {
-    if (!ap) return;
-    setAp(applyAction(ap, action, userName, today, sites, positions));
-    setToast(actionMessage(action, ap, managers));
-    onAction?.(ap.id, action);
+    if (ap) onAction?.(ap.id, action);
   };
 
   const back = (
@@ -77,7 +70,21 @@ export function ApplicantDetailScreen({
         onSiteChange={onSiteChange}
         onSignOut={onSignOut}
       >
-        {!ap ? (
+        {state === "loading" ? (
+          <div className="grid grid-cols-[minmax(0,1fr)_26rem] gap-6" aria-busy="true">
+            <div className="skeleton h-[30rem]" />
+            <div className="skeleton h-80" />
+          </div>
+        ) : state === "error" ? (
+          <div role="alert" className="flex flex-col items-center gap-4 rounded-box border border-base-300 bg-base-100 px-6 py-16 text-center">
+            <p className="font-semibold">โหลดใบสมัครไม่ได้</p>
+            <p className="text-sm text-muted">ตรวจสอบอินเทอร์เน็ต แล้วลองอีกครั้ง</p>
+            <button type="button" className="btn btn-primary btn-sm gap-1.5" onClick={onRetry}>
+              <RefreshIcon className="size-4" />
+              ลองอีกครั้ง
+            </button>
+          </div>
+        ) : !ap ? (
           <div role="alert" className="rounded-box border border-base-300 bg-base-100 px-6 py-16 text-center">
             <p className="font-semibold">ไม่พบใบสมัครนี้</p>
             <p className="mt-1 text-sm text-muted">ใบสมัครอาจถูกลบ หรือไม่ได้ส่งมาที่สาขาของคุณ</p>
@@ -104,7 +111,7 @@ export function ApplicantDetailScreen({
                 </section>
               </div>
 
-              <aside className="sticky top-0 rounded-box border border-base-300 bg-base-100 px-6 py-5">
+              <fieldset disabled={busy} aria-busy={busy} className="sticky top-0 rounded-box border border-base-300 bg-base-100 px-6 py-5">
                 <ActionPanel
                   key={ap.status}
                   applicant={ap}
@@ -114,22 +121,19 @@ export function ApplicantDetailScreen({
                   handlers={{
                     onSend: (e) => run({ type: "send", employment: e }),
                     onWithdraw: () => run({ type: "withdraw" }),
-                    onApprove: () => run({ type: "approve", employeeCode: "EMP-0150" }),
+                    onApprove: () => run({ type: "approve", employeeCode: "" }),
                     onReturn: (r) => run({ type: "return", reason: r }),
                     onReject: (r) => run({ type: "reject", reason: r }),
+                    onResendPin: () => run({ type: "resend_pin" }),
                   }}
                 />
-              </aside>
+              </fieldset>
             </div>
           </div>
         )}
       </AppShell>
 
-      {toast && (
-        <div className="toast toast-start absolute z-50">
-          <div role="status" className="alert alert-success text-sm shadow-lg">{toast}</div>
-        </div>
-      )}
+      <NoticeToast notice={notice} />
     </div>
   );
 }

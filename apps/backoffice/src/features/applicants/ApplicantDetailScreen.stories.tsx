@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { fn } from "storybook/test";
-import { ApplicantDetailScreen } from "./ApplicantDetailScreen";
+import { SampleApplicantDetailScreen } from "./SampleScreens";
 import { APPLICANTS, SITE_MANAGERS } from "./sample";
 import { MASTER_POSITIONS, SITE_RATES } from "../settings/sample";
 import { SITES, TODAY } from "../sample-data";
@@ -10,7 +10,7 @@ const byId = (id: string) => APPLICANTS.find((a) => a.id === id);
 
 const meta = {
   title: "Backoffice/Applicants/Detail",
-  component: ApplicantDetailScreen,
+  component: SampleApplicantDetailScreen,
   parameters: { layout: "centered" },
   decorators: [(Story) => <DesktopFrame><Story /></DesktopFrame>],
   args: {
@@ -29,7 +29,7 @@ const meta = {
     onSiteChange: fn(),
     onSignOut: fn(),
   },
-} satisfies Meta<typeof ApplicantDetailScreen>;
+} satisfies Meta<typeof SampleApplicantDetailScreen>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
@@ -75,3 +75,26 @@ export const HrInactivePosition: Story = { args: { applicant: withJob("ap1", "si
 export const ManagerApproveRateAhead: Story = {
   args: { role: "manager", userName: "อรุณี แก้วใส", sites: SITES.slice(2), siteId: "thonglor", applicant: { ...withJob("ap5", "thonglor", "server"), status: byId("ap5")!.status } },
 };
+
+/** กำลังโหลดใบสมัครจาก API */
+export const Loading: Story = { args: { state: "loading" } };
+
+/** โหลดไม่ได้ มีปุ่มลองอีกครั้ง */
+export const LoadError: Story = { args: { state: "error" } };
+
+/** อนุมัติแล้วแต่ส่งอีเมลตั้ง PIN ไม่สำเร็จ: ยังรับเข้าทำงาน มีคำเตือนและปุ่มส่งใหม่ */
+export const HiredPinEmailFailed: Story = {
+  args: {
+    role: "manager", userName: "ปกรณ์ มีสุข", sites: SITES.slice(0, 2), siteId: "siam",
+    applicant: { ...byId("ap8")!, pinEmail: { sent: false, to: byId("ap8")!.email } },
+    initialNotice: { text: `รับ${byId("ap8")!.firstName} ${byId("ap8")!.lastName}แล้ว แต่ส่งอีเมลตั้ง PIN ไม่สำเร็จ กดส่งใหม่ได้`, tone: "warning" },
+  },
+};
+
+/** ทำรายการไม่ได้เพราะมีคนเปลี่ยนสถานะไปก่อน (API ตอบ 409) */
+export const ActionConflict: Story = {
+  args: { initialNotice: { text: "ใบสมัครนี้ถูกเปลี่ยนสถานะไปแล้ว โหลดใหม่เพื่อดูสถานะล่าสุด", tone: "error" } },
+};
+
+/** กำลังส่งรายการ: ปุ่มกดไม่ได้จนกว่า API ตอบ */
+export const Busy: Story = { args: { applicant: byId("ap5"), role: "manager", userName: "ปกรณ์ มีสุข", sites: SITES.slice(0, 2), siteId: "siam", busy: true } };

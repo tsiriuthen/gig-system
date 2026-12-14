@@ -74,8 +74,16 @@ export interface Applicant {
   returned?: { by: string; reason: string; at: string };
   rejectReason?: string;
   employeeCode?: string;
+  /** The PIN setup email sent on approval, once hired (B3). */
+  pinEmail?: { sent: boolean; to: string };
+  /** The employee has set their PIN: no new link needed. */
+  pinSet?: boolean;
   history: HistoryItem[];
+  /** What the signed-in user may do now, from the API. Missing (sample data): worked out from the role. */
+  actions?: ApplicantActionName[];
 }
+
+export type ApplicantActionName = "send" | "reject" | "recall" | "approve" | "return" | "resend_pin_email";
 
 /** Whole days between two ISO dates. */
 export function daysBetween(from: string, to: string) {

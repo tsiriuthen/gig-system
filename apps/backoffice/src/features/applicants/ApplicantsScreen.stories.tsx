@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { fn } from "storybook/test";
-import { ApplicantsScreen } from "./ApplicantsScreen";
+import { SampleApplicantsScreen } from "./SampleScreens";
 import { APPLICANTS, BUSY_APPLICANTS, SITE_MANAGERS } from "./sample";
 import { MASTER_POSITIONS, SITE_RATES } from "../settings/sample";
 import { SITES, TODAY } from "../sample-data";
@@ -8,7 +8,7 @@ import { DesktopFrame } from "../../storybook/frames";
 
 const meta = {
   title: "Backoffice/Applicants",
-  component: ApplicantsScreen,
+  component: SampleApplicantsScreen,
   parameters: { layout: "centered" },
   decorators: [(Story) => <DesktopFrame><Story /></DesktopFrame>],
   args: {
@@ -28,7 +28,7 @@ const meta = {
     onRetry: fn(),
     onSignOut: fn(),
   },
-} satisfies Meta<typeof ApplicantsScreen>;
+} satisfies Meta<typeof SampleApplicantsScreen>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
@@ -97,3 +97,17 @@ export const Empty: Story = { args: { applicants: [] } };
 
 export const Loading: Story = { args: { state: "loading" } };
 export const LoadError: Story = { args: { state: "error" } };
+
+/** แผงเปิด: รับแล้วแต่ส่งอีเมลตั้ง PIN ไม่สำเร็จ กดส่งใหม่ได้ */
+export const DrawerHiredPinEmailFailed: Story = {
+  args: {
+    initialTab: "hired",
+    initialOpenId: "ap8",
+    applicants: APPLICANTS.map((a) => (a.id === "ap8" ? { ...a, pinEmail: { sent: false, to: a.email } } : a)),
+  },
+};
+
+/** API ไม่รับรายการ เช่น สาขาและตำแหน่งยังไม่มีค่าแรง ข้อความแดงมุมซ้ายล่าง */
+export const ActionRejectedByApi: Story = {
+  args: { initialOpenId: "ap2", initialNotice: { text: "สาขาและตำแหน่งนี้ยังไม่ได้ตั้งค่าแรง ติดต่อแอดมินระบบ", tone: "error" } },
+};

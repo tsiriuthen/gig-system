@@ -1,7 +1,7 @@
 "use client";
 
 import { SITE_MANAGERS } from "@/features/applicants/sample";
-import { useShell } from "@/features/demo/session";
+import { useShell } from "@/features/session/session";
 import { EmployeeDetailScreen } from "@/features/employees/EmployeeDetailScreen";
 import { EMPLOYEES } from "@/features/employees/sample";
 import { MASTER_POSITIONS, SITE_RATES } from "@/features/settings/sample";

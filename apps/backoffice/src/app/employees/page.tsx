@@ -1,13 +1,13 @@
 "use client";
 
-import { useShell } from "@/features/demo/session";
+import { useShell } from "@/features/session/session";
 import { EmployeesScreen } from "@/features/employees/EmployeesScreen";
 import { EMPLOYEES } from "@/features/employees/sample";
 import { SITE_MANAGERS } from "@/features/applicants/sample";
 import { MASTER_POSITIONS, SITE_RATES } from "@/features/settings/sample";
 import { TODAY } from "@/features/sample-data";
 
-// Sample data until the API is wired up; the signed-in demo user comes from features/demo/session.ts.
+// Sample data until the API is wired up; the signed-in user comes from the API (features/session/session.ts).
 export default function EmployeesPage() {
   const shell = useShell("employees");
   if (!shell) return null;

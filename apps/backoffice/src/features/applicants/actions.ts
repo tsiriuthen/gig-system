@@ -1,13 +1,14 @@
 import type { Site } from "../shell/AppShell";
 import type { Role } from "../shell/nav";
-import type { Applicant, Employment, Position } from "./types";
+import type { Applicant, ApplicantActionName, Employment, Position } from "./types";
 
 export type ApplicantAction =
   | { type: "send"; employment: Employment }
   | { type: "withdraw" }
   | { type: "approve"; employeeCode: string }
   | { type: "return"; reason: string }
-  | { type: "reject"; reason: string };
+  | { type: "reject"; reason: string }
+  | { type: "resend_pin" };
 
 /**
  * What an action does to an application. Used by the demo pages and stories so the flow can be clicked
@@ -31,6 +32,8 @@ export function applyAction(ap: Applicant, action: ApplicantAction, by: string, 
       return { ...ap, status: "reviewing", since: today, returned: { by, reason: action.reason, at: today }, history: log(`ไม่อนุมัติ: ${action.reason}`) };
     case "reject":
       return { ...ap, status: "rejected", since: today, rejectReason: action.reason, history: log(`ไม่รับ: ${action.reason}`) };
+    case "resend_pin":
+      return { ...ap, pinEmail: { sent: true, to: ap.email }, history: log(`ส่งอีเมลลิงก์ตั้ง PIN ไปที่ ${ap.email}`) };
   }
 }
 
@@ -43,6 +46,7 @@ export function actionMessage(action: ApplicantAction, ap: Applicant, managers: 
     case "approve": return `รับ${name}แล้ว ส่งอีเมลตั้ง PIN ไปที่ ${ap.email}`;
     case "return": return `ส่งใบสมัครของ${name}กลับให้ HR แล้ว`;
     case "reject": return `ไม่รับใบสมัครของ${name}แล้ว`;
+    case "resend_pin": return `ส่งลิงก์ตั้ง PIN ใหม่ไปที่ ${ap.email} แล้ว`;
   }
 }
 
@@ -56,3 +60,22 @@ export function visibleTo(role: Role, siteIds: string[], list: Applicant[]) {
 export function applicantBadge(role: Role, visible: Applicant[]) {
   return visible.filter((a) => a.status === (role === "manager" ? "awaiting_approval" : "reviewing")).length;
 }
+
+/** A message in the corner after an action: done, or why it did not go through. */
+export interface Notice {
+  text: string;
+  tone: "success" | "warning" | "error";
+}
+
+const SAMPLE_RULES: Record<ApplicantActionName, (role: Role) => boolean> = {
+  send: (r) => r !== "manager",
+  reject: (r) => r !== "manager",
+  recall: (r) => r === "hr",
+  approve: (r) => r !== "hr",
+  return: (r) => r !== "hr",
+  resend_pin_email: () => true,
+};
+
+/** Whether the signed-in user may do this now: the API says so per application; sample data goes by role. */
+export const can = (ap: Applicant, role: Role, action: ApplicantActionName) =>
+  ap.actions ? ap.actions.includes(action) : SAMPLE_RULES[action](role);

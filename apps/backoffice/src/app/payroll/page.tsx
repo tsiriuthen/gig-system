@@ -1,13 +1,13 @@
 "use client";
 
-import { useShell } from "@/features/demo/session";
+import { useShell } from "@/features/session/session";
 import { PayrollScreen } from "@/features/payroll/PayrollScreen";
 import { PAY_APPROVALS, PAY_ENTRIES } from "@/features/payroll/sample";
 import { MASTER_POSITIONS } from "@/features/settings/sample";
 import { EMPLOYEES } from "@/features/employees/sample";
 import { TODAY } from "@/features/sample-data";
 
-// Sample data until the API is wired up; the signed-in demo user comes from features/demo/session.ts. HR does not see this menu: shown as an admin.
+// Sample data until the API is wired up; the signed-in user comes from the API (features/session/session.ts). HR does not see this menu: shown as an admin.
 export default function PayrollPage() {
   const shell = useShell("payroll");
   if (!shell) return null;

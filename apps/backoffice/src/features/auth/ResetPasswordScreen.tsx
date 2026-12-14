@@ -21,13 +21,15 @@ export interface ResetPasswordScreenProps {
   defaultConfirm?: string;
   submitting?: boolean;
   networkError?: boolean;
+  /** The API turned the password down, e.g. a rule the page does not check. */
+  error?: string;
   loginHref?: string;
   forgotHref?: string;
   onSubmit?: (password: string) => void;
 }
 
 export function ResetPasswordScreen({
-  state = "form", defaultPassword = "", defaultConfirm = "", submitting = false, networkError = false,
+  state = "form", defaultPassword = "", defaultConfirm = "", submitting = false, networkError = false, error,
   loginHref = "/login", forgotHref = "/forgot-password", onSubmit,
 }: ResetPasswordScreenProps) {
   const [password, setPassword] = useState(defaultPassword);
@@ -64,6 +66,7 @@ export function ResetPasswordScreen({
     <AuthCard title="ตั้งรหัสผ่านใหม่" footer={<a href={loginHref} className="link link-primary no-underline hover:underline">กลับไปหน้าเข้าสู่ระบบ</a>}>
       <form className="flex flex-col gap-5" onSubmit={handleSubmit} noValidate>
         {networkError && <FormAlert>บันทึกไม่ได้ ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่</FormAlert>}
+        {error && <FormAlert>{error}</FormAlert>}
         <fieldset disabled={submitting} className="flex flex-col gap-5">
           <div className="flex flex-col gap-2">
             <FieldLabel htmlFor="new-password" className="text-sm font-semibold">รหัสผ่านใหม่</FieldLabel>
