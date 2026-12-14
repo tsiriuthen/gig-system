@@ -4,17 +4,9 @@ import { DesktopFrame, MobileFrame } from "../../storybook/frames";
 import { RegisterScreen } from "./RegisterScreen";
 import type { RegisterValues } from "./validation";
 import { SAMPLE_ADDRESS_DATA } from "./thai-address";
+import { SITES } from "./sample";
 
-const sites = [
-  { id: "siam", name: "สาขาสยาม", area: "ปทุมวัน กรุงเทพฯ" },
-  { id: "ari", name: "สาขาอารีย์", area: "พญาไท กรุงเทพฯ" },
-  { id: "bangna", name: "คลังสินค้าบางนา", area: "บางนา กรุงเทพฯ" },
-  { id: "rangsit", name: "สาขารังสิต", area: "ธัญบุรี ปทุมธานี" },
-  { id: "nonthaburi", name: "สาขางามวงศ์วาน", area: "เมืองนนทบุรี นนทบุรี" },
-  { id: "chiangmai", name: "สาขานิมมาน", area: "เมืองเชียงใหม่ เชียงใหม่" },
-  { id: "khonkaen", name: "คลังสินค้าขอนแก่น", area: "เมืองขอนแก่น ขอนแก่น" },
-  { id: "pattaya", name: "สาขาพัทยากลาง", area: "บางละมุง ชลบุรี" },
-];
+const sites = SITES;
 
 const personal: Partial<RegisterValues> = {
   firstName: "มาลี",

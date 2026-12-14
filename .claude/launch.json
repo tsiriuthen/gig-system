@@ -25,6 +25,15 @@
       "port": 3000
     },
     {
+      "name": "recruit",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev:recruit"
+      ],
+      "port": 3001
+    },
+    {
       "name": "backoffice",
       "runtimeExecutable": "npm",
       "runtimeArgs": [
