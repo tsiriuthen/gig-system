@@ -64,7 +64,8 @@ def detail(app: Application, profile) -> dict:
         last_link = employee.pin_tokens.first()
         employee = {
             "code": employee.code,
-            "hourly_rate": str(employee.hourly_rate),
+            # The wage locked for the term this application started.
+            "hourly_rate": str(employee.terms.first().rate),
             "pin_set": employee.pin_set_at is not None,
             "pin_email": last_link and {
                 "sent": last_link.email_sent_at is not None,

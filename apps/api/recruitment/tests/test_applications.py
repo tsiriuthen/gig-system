@@ -75,7 +75,7 @@ def test_employee_phone_is_told_to_sign_in_instead(client, payload, today, staff
     Employee.objects.create(
         code="EMP-9999", first_name="มาลี", last_name="สุขใจ", phone=payload["phone"], email=payload["email"],
         site=Site.objects.get(code="siam"), position=Position.objects.get(code="server"),
-        start_date=date(2026, 12, 15), end_date=date(2027, 1, 15), hourly_rate=65,
+        start_date=date(2026, 12, 15),
     )
     res = post(client, payload)
     assert res.status_code == 409

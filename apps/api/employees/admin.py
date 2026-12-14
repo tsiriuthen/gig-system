@@ -16,6 +16,6 @@ class HourlyRateAdmin(admin.ModelAdmin):
 
 @admin.register(Employee)
 class EmployeeAdmin(admin.ModelAdmin):
-    list_display = ["code", "first_name", "last_name", "site", "position", "hourly_rate", "pin_set_at"]
+    list_display = ["code", "first_name", "last_name", "site", "position", "type", "hold", "pin_set_at"]
     search_fields = ["code", "first_name", "last_name", "phone"]
     raw_id_fields = ["application"]

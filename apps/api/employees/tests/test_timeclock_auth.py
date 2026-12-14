@@ -19,7 +19,7 @@ def employee(staff):
     return Employee.objects.create(
         code="EMP-0001", first_name="มาลี", last_name="สุขใจ", phone=PHONE, email="malee@example.com",
         site=Site.objects.get(code="siam"), position=Position.objects.get(code="server"),
-        start_date=date(2026, 12, 15), end_date=date(2027, 1, 15), hourly_rate=65,
+        start_date=date(2026, 12, 15),
     )
 
 

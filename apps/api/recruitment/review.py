@@ -14,7 +14,8 @@ from rest_framework.exceptions import APIException
 
 from accounts.models import StaffProfile
 from employees.models import Employee, HourlyRate
-from employees.services import issue_pin_link, next_employee_code, send_pin_email
+from employees.records import hire_from_application
+from employees.services import issue_pin_link, send_pin_email
 from recruitment.models import Application, ApplicationEvent
 from recruitment.services import bangkok_today
 
@@ -165,12 +166,7 @@ def approve(profile, pk) -> tuple[Application, bool]:
             raise ReviewError(NO_RATE)
         if Employee.objects.filter(phone=app.phone).exists():
             raise ReviewError(ALREADY_EMPLOYEE)
-        employee = Employee.objects.create(
-            code=next_employee_code(), application=app,
-            first_name=app.first_name, last_name=app.last_name, nickname=app.nickname,
-            phone=app.phone, email=app.email, site=site, position=position,
-            start_date=app.employment_start, end_date=app.employment_end, hourly_rate=rate.rate,
-        )
+        employee = hire_from_application(app, rate, profile.user)
         _move(app, Status.HIRED)
         _log(app, Kind.APPROVED, profile,
              f"อนุมัติ รับเข้าทำงานที่{site.name} ตำแหน่ง{position.name} รหัสพนักงาน {employee.code} "

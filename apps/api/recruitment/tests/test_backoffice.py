@@ -166,7 +166,14 @@ def test_approve_hires_locks_the_rate_and_emails_a_pin_link(hr, siam_manager, se
     assert data["employee"]["pin_email"]["sent"] is True
 
     employee = Employee.objects.get()
-    assert employee.hourly_rate == Decimal(65)  # today's rate, not the one starting later
+    term = employee.terms.get()
+    assert term.rate == Decimal(65)  # today's rate, not the one starting later
+    sent_start = bangkok_today() + timedelta(days=7)
+    assert (term.start, term.end) == (sent_start, sent_start + timedelta(days=30))
+    assert employee.type == "temp"
+    # The first shift is the days and times the applicant picked (R5-Q1).
+    shift = employee.shifts.get()
+    assert (shift.days, shift.start, shift.end) == (["fri", "sat", "sun"], "12:00", "24:00")
     assert (employee.site, employee.position, employee.phone) == (site, position, "0891234567")
 
     assert mail.outbox[0].to == ["malee.s@gmail.com"]

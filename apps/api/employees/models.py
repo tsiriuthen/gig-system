@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.db import models
 from django.db.models import Q
 
@@ -46,7 +47,19 @@ class EmployeeCodeSequence(models.Model):
 
 
 class Employee(models.Model):
-    """A temporary employee, created when a site manager approves an application (B3)."""
+    """Someone who clocks in (backoffice/employees.md).
+
+    Temporary staff come from an approved application and work in terms (`Term`); permanent
+    staff are added by HR and have no term or wage here (A3, R5-Q3).
+    """
+
+    class Type(models.TextChoices):
+        TEMP = "temp", "ชั่วคราว"
+        PERMANENT = "permanent", "ประจำ"
+
+    class Hold(models.TextChoices):
+        SUSPENDED = "suspended", "พักงาน"
+        TERMINATED = "terminated", "เลิกจ้าง"
 
     code = models.CharField(max_length=20, unique=True)
     application = models.OneToOneField(
@@ -58,12 +71,18 @@ class Employee(models.Model):
     phone = models.CharField(max_length=10, unique=True)
     email = models.EmailField()
 
+    type = models.CharField(max_length=10, choices=Type.choices, default=Type.TEMP)
+    # Where they work now: the latest term's, or what HR set for permanent staff.
     site = models.ForeignKey("recruitment.Site", on_delete=models.PROTECT, related_name="employees")
     position = models.ForeignKey(Position, on_delete=models.PROTECT, related_name="employees")
+    # Permanent staff: the day they were added, for a full year before holiday leave.
     start_date = models.DateField()
-    end_date = models.DateField()
-    # Locked on the day the manager approved, for the whole employment (R3-Q3).
-    hourly_rate = models.DecimalField(max_digits=8, decimal_places=2)
+
+    # Set by HR; without it the term dates decide the status.
+    hold = models.CharField(max_length=10, choices=Hold.choices, blank=True)
+    hold_reason = models.CharField(max_length=500, blank=True)
+    hold_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True, related_name="+")
+    hold_at = models.DateField(null=True, blank=True)
 
     # Hashed like a password. Empty until the employee sets it from the emailed link.
     pin_hash = models.CharField(max_length=128, blank=True)
@@ -127,3 +146,115 @@ class EmployeeSession(models.Model):
     expires_at = models.DateTimeField()
     created_at = models.DateTimeField(auto_now_add=True)
     last_seen_at = models.DateTimeField(auto_now=True)
+
+
+class Day(models.TextChoices):
+    MON = "mon", "จ."
+    TUE = "tue", "อ."
+    WED = "wed", "พ."
+    THU = "thu", "พฤ."
+    FRI = "fri", "ศ."
+    SAT = "sat", "ส."
+    SUN = "sun", "อา."
+
+
+DAYS = [d.value for d in Day]
+
+
+class Shift(models.Model):
+    """The employee's working days and hours from a day on; a later row takes over (C1, R5-Q1).
+
+    The same hours every working day. `end` may be "24:00", and an end at or before the start
+    runs past midnight. A change takes effect the next day, so the old row still decides today.
+    """
+
+    employee = models.ForeignKey(Employee, on_delete=models.CASCADE, related_name="shifts")
+    days = models.JSONField(help_text='Day codes, e.g. ["mon", "fri"]')
+    start = models.CharField(max_length=5, help_text="HH:MM")
+    end = models.CharField(max_length=5, help_text="HH:MM; 24:00 is midnight at the end of the day")
+    effective_from = models.DateField()
+
+    class Meta:
+        ordering = ["employee", "effective_from", "id"]
+
+
+class Term(models.Model):
+    """One stretch of a temporary employee's work, with the wage locked when it was approved (R3-Q3)."""
+
+    employee = models.ForeignKey(Employee, on_delete=models.CASCADE, related_name="terms")
+    site = models.ForeignKey("recruitment.Site", on_delete=models.PROTECT, related_name="+")
+    position = models.ForeignKey(Position, on_delete=models.PROTECT, related_name="+")
+    start = models.DateField()
+    end = models.DateField()
+    rate = models.DecimalField(max_digits=8, decimal_places=2)
+    approved_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True, related_name="+")
+    approved_at = models.DateField()
+
+    class Meta:
+        ordering = ["employee", "start"]
+
+
+class TermRequest(models.Model):
+    """HR asks the site's manager to extend a term or hire again; nothing changes until approved (R5-Q2)."""
+
+    class Kind(models.TextChoices):
+        EXTEND = "extend", "ขยายช่วงจ้าง"
+        REHIRE = "rehire", "จ้างซ้ำ"
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "รออนุมัติ"
+        APPROVED = "approved", "อนุมัติ"
+        DECLINED = "declined", "ไม่อนุมัติ"
+        CANCELLED = "cancelled", "ยกเลิก"
+
+    employee = models.ForeignKey(Employee, on_delete=models.CASCADE, related_name="requests")
+    kind = models.CharField(max_length=10, choices=Kind.choices)
+    site = models.ForeignKey("recruitment.Site", on_delete=models.PROTECT, related_name="+")
+    position = models.ForeignKey(Position, on_delete=models.PROTECT, related_name="+")
+    start = models.DateField()
+    end = models.DateField()
+    note = models.CharField(max_length=500, blank=True)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
+    by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    at = models.DateField()
+    decided_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True, related_name="+")
+    decided_at = models.DateField(null=True, blank=True)
+    reason = models.CharField(max_length=500, blank=True)
+
+    class Meta:
+        ordering = ["employee", "id"]
+        constraints = [
+            models.UniqueConstraint(fields=["employee"], condition=Q(status="pending"), name="one_pending_request_per_employee"),
+        ]
+
+
+class Leave(models.Model):
+    """Whole days off, recorded by HR or the site's manager; no approval step (R10-Q5)."""
+
+    class Type(models.TextChoices):
+        SICK = "sick", "ลาป่วย"
+        PERSONAL = "personal", "ลากิจ"
+        VACATION = "vacation", "พักร้อน"
+
+    employee = models.ForeignKey(Employee, on_delete=models.CASCADE, related_name="leaves")
+    type = models.CharField(max_length=10, choices=Type.choices)
+    start = models.DateField()
+    end = models.DateField()
+    note = models.CharField(max_length=500, blank=True)
+    by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    at = models.DateField()
+
+    class Meta:
+        ordering = ["employee", "start"]
+
+
+class EmployeeEvent(models.Model):
+    """Who did what to an employee, shown as their history (overview)."""
+
+    employee = models.ForeignKey(Employee, on_delete=models.CASCADE, related_name="events")
+    at = models.DateTimeField(auto_now_add=True)
+    by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True, related_name="+")
+    text = models.CharField(max_length=500)
+
+    class Meta:
+        ordering = ["employee", "at", "id"]
