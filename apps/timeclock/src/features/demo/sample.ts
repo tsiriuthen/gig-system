@@ -1,14 +1,7 @@
 import type { HistoryDay } from "../clock/HistoryScreen";
 import type { StationFeedItem } from "../station/StationScreen";
 
-// Sample data for the stories, and the offsite page until offsite requests reach the API.
-
-export const SITES = [
-  { id: "siam", name: "สาขาสยาม" },
-  { id: "ari", name: "สาขาอารีย์" },
-];
-
-export const SAMPLE_LOCATION = { state: "located" as const, lat: 13.7462, lng: 100.5347, accuracy: 12 };
+// Sample data for the stories.
 
 export const HISTORY_MONTHS = [
   { value: "2026-12", label: "ธันวาคม 2569" },

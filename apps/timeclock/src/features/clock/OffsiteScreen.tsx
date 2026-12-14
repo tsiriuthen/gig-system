@@ -19,7 +19,9 @@ export type OffsiteResult =
   | { kind: "outside_hours" }
   /** There is already a request waiting for this action. */
   | { kind: "already_pending" }
-  | { kind: "network" };
+  | { kind: "network" }
+  /** Anything else the server refused, with its message (e.g. clocking out while not clocked in). */
+  | { kind: "refused"; detail: string };
 
 export interface OffsiteScreenProps {
   /** Sites this employee belongs to. */
@@ -122,6 +124,7 @@ export function OffsiteScreen({
                   "วันนี้ไม่อยู่ในกะของคุณ ส่งคำขอนอกสถานที่ได้เฉพาะวันที่มีกะ"}
                 {result.kind === "already_pending" && `มีคำขอ${actionText[action]}ที่รออนุมัติอยู่แล้ว ไม่ต้องส่งซ้ำ`}
                 {result.kind === "network" && "ส่งคำขอไม่ได้ ตรวจสอบอินเทอร์เน็ตแล้วลองอีกครั้ง ข้อมูลที่กรอกไว้ยังอยู่"}
+                {result.kind === "refused" && result.detail}
               </span>
             </div>
           )}

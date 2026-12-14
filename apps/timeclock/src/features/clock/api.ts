@@ -3,6 +3,7 @@
 import { ApiError, get, post } from "../api/client";
 import { hhmm, thaiDate } from "../demo/time";
 import type { HistoryDay } from "./HistoryScreen";
+import type { OffsiteResult } from "./OffsiteScreen";
 import type { ClockStatus } from "./HomeScreen";
 import type { ScanResult } from "./ScanResultScreen";
 
@@ -33,6 +34,7 @@ interface ApiNow {
   clock_in: { at: string; site_name: string } | null;
   break: { started_at: string } | null;
   totals: Totals;
+  sites: { id: string; name: string }[];
 }
 
 export interface ClockNow {
@@ -43,6 +45,8 @@ export interface ClockNow {
   clockIn?: { at: number; siteName: string };
   breakAt?: number;
   totals: { week: string; month: string };
+  /** Where an offsite request can go. */
+  sites: { id: string; name: string }[];
 }
 
 function fromNow(r: ApiNow): ClockNow {
@@ -53,6 +57,7 @@ function fromNow(r: ApiNow): ClockNow {
     clockIn: r.clock_in ? { at: Date.parse(r.clock_in.at), siteName: r.clock_in.site_name } : undefined,
     breakAt: r.break ? Date.parse(r.break.started_at) : undefined,
     totals: totalsText(r.totals),
+    sites: r.sites,
   };
 }
 
@@ -130,4 +135,28 @@ export async function loadHistory(month?: string): Promise<ClockHistory> {
       note: d.note || undefined,
     })),
   };
+}
+
+export interface OffsiteValues {
+  action: "clock_in" | "clock_out";
+  siteId: string;
+  reason: string;
+  location?: { lat: number; lng: number; accuracy: number };
+}
+
+/** Sends an offsite request; resolves with what to show, never rejects. */
+export async function sendOffsite(v: OffsiteValues): Promise<OffsiteResult> {
+  try {
+    const r = await post<{ request_no: string }>(`${BASE}offsite/`, {
+      site: v.siteId, action: v.action, reason: v.reason,
+      lat: v.location?.lat ?? null, lng: v.location?.lng ?? null, accuracy: v.location?.accuracy ?? null,
+    });
+    return { kind: "success", requestNo: r.request_no };
+  } catch (e) {
+    if (!(e instanceof ApiError) || e.status === 0) return { kind: "network" };
+    if (e.code === "no_shift") return { kind: "outside_hours" };
+    if (e.code === "already_pending") return { kind: "already_pending" };
+    const first = Object.values(e.body).find(Array.isArray) as string[] | undefined;
+    return { kind: "refused", detail: first?.[0] ?? e.message };
+  }
 }

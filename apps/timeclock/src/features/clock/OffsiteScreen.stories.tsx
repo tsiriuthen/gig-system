@@ -53,3 +53,6 @@ export const AlreadyPending: Story = { args: { defaultSiteId: "siam", defaultRea
 
 /** ส่งไม่ได้เพราะเน็ต */
 export const NetworkError: Story = { args: { defaultSiteId: "siam", defaultReason: reason, result: { kind: "network" } } };
+
+/** Server ไม่รับ เช่น ขอออกงานทั้งที่ยังไม่ได้เข้างาน */
+export const Refused: Story = { args: { defaultAction: "clock_out", defaultSiteId: "siam", defaultReason: reason, result: { kind: "refused", detail: "ยังไม่ได้เข้างาน" } } };
