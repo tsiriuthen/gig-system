@@ -41,6 +41,8 @@ python -m venv .venv
 pip install -r requirements.txt -r requirements-dev.txt
 cp .env.example .env          # then set SECRET_KEY
 python manage.py migrate
+python manage.py load_address              # sample provinces, districts and subdistricts
+python manage.py loaddata sample_sites    # sample sites that are hiring
 python manage.py runserver
 ```
 
@@ -53,6 +55,8 @@ npm run dev:recruit
 npm run dev:backoffice
 npm run storybook
 ```
+
+The recruit `/register` page loads sites and addresses from the API and sends applications to it, so run the API too. It calls `http://localhost:8000`; set `NEXT_PUBLIC_API_URL` to use another address.
 
 ## Tests
 

@@ -29,6 +29,10 @@ export type RegisterResult =
   | { kind: "duplicate_pending" }
   /** This phone already belongs to an employee. */
   | { kind: "already_employee" }
+  /** The API turned the form down, e.g. a chosen site stopped hiring. One message per problem. */
+  | { kind: "invalid"; messages: string[] }
+  /** Too many sends from this connection in the last hour. */
+  | { kind: "rate_limited" }
   | { kind: "network" };
 
 export interface RegisterScreenProps {
@@ -336,6 +340,17 @@ function RegisterBody({
                       </a>
                     </span>
                   )}
+                  {result.kind === "invalid" && (
+                    <div>
+                      <p>ส่งใบสมัครไม่ได้ ข้อมูลบางส่วนไม่ถูกต้อง กด &quot;แก้ไข&quot; แล้วส่งอีกครั้ง</p>
+                      <ul className="mt-1 list-disc pl-5">
+                        {result.messages.map((m) => (
+                          <li key={m}>{m}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                  {result.kind === "rate_limited" && <span>ส่งใบสมัครหลายครั้งเกินไป รอสักครู่แล้วกดส่งอีกครั้ง ข้อมูลที่กรอกไว้ยังอยู่</span>}
                   {result.kind === "network" && <span>ส่งใบสมัครไม่ได้ ตรวจสอบอินเทอร์เน็ตแล้วกดส่งอีกครั้ง ข้อมูลที่กรอกไว้ยังอยู่</span>}
                 </div>
               )}
