@@ -81,3 +81,33 @@ export const PlusIcon = (p: P) => (
 export const AlertIcon = (p: P) => (
   <Icon {...p}><path d="M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" /></Icon>
 );
+export const MailIcon = (p: P) => (
+  <Icon {...p}><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 7l9 6 9-6" /></Icon>
+);
+export const ShieldIcon = (p: P) => (
+  <Icon {...p}><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3z" /><path d="M9 12l2 2 4-4" /></Icon>
+);
+export const LockIcon = (p: P) => (
+  <Icon {...p}><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></Icon>
+);
+export const UnlockIcon = (p: P) => (
+  <Icon {...p}><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 7.8-1.2" /></Icon>
+);
+export const PencilIcon = (p: P) => (
+  <Icon {...p}><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4z" /><path d="M13.5 6.5l4 4" /></Icon>
+);
+export const DownloadIcon = (p: P) => (
+  <Icon {...p}><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></Icon>
+);
+export const CheckCircleIcon = (p: P) => (
+  <Icon {...p}><circle cx="12" cy="12" r="8.5" /><path d="M8.5 12.5l2.5 2.5 4.5-5" /></Icon>
+);
+export const TrashIcon = (p: P) => (
+  <Icon {...p}><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></Icon>
+);
+export const BanIcon = (p: P) => (
+  <Icon {...p}><circle cx="12" cy="12" r="8.5" /><path d="M6 6l12 12" /></Icon>
+);
+export const UserMinusIcon = (p: P) => (
+  <Icon {...p}><circle cx="10" cy="8" r="4" /><path d="M3 20c0-3.5 3-6 7-6s7 2.5 7 6M16 11h6" /></Icon>
+);

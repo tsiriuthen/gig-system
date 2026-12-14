@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { thaiDate } from "../dashboard/thaiDate";
 import { DateField } from "../shell/DateField";
+import { IconButton } from "../shell/IconButton";
+import { XIcon } from "../shell/icons";
 import {
   LEAVE_LABEL, leaveDays, leaveQuota, leaveUsed,
   type Employee, type Leave, type LeaveType,
@@ -191,7 +193,7 @@ export function LeaveSection({
                     <button type="button" className="btn btn-xs border-0 bg-red-600 text-white hover:bg-red-700" onClick={() => { setCancelId(undefined); onCancel(l.id); }}>ยกเลิกวันลา</button>
                   </div>
                 ) : (
-                  <button type="button" className="btn btn-ghost btn-xs text-red-700" onClick={() => setCancelId(l.id)}>ยกเลิก</button>
+                  <IconButton label="ยกเลิกวันลา" icon={XIcon} tone="danger" onClick={() => setCancelId(l.id)} />
                 ))}
               </li>
             );

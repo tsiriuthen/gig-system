@@ -2,7 +2,8 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { AppShell, type Site, type SiteSelection } from "../shell/AppShell";
-import { PlusIcon, RefreshIcon, SearchIcon } from "../shell/icons";
+import { PlusIcon, RefreshIcon, SearchIcon, UserMinusIcon } from "../shell/icons";
+import { IconButton } from "../shell/IconButton";
 import type { NavKey, Role } from "../shell/nav";
 import { thaiDate } from "../dashboard/thaiDate";
 import { mapsUrl } from "../offsite/types";
@@ -290,7 +291,7 @@ export function SitesScreen({
                     ) : lastOne ? (
                       <span className="text-xs text-muted">คนสุดท้าย เพิ่มคนใหม่ก่อนจึงเอาออกได้</span>
                     ) : (
-                      <button type="button" className="btn btn-ghost btn-xs text-red-700" onClick={() => setConfirm({ remove: code })}>เอาออก</button>
+                      <IconButton label="เอาออกจากทีม" icon={UserMinusIcon} tone="danger" onClick={() => setConfirm({ remove: code })} />
                     )}
                   </li>
                 );

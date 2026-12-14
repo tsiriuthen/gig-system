@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import { AppShell, type Site, type SiteSelection } from "../shell/AppShell";
 import { ConfirmDialog } from "../shell/ConfirmDialog";
-import { PlusIcon, RefreshIcon, SearchIcon } from "../shell/icons";
+import { BanIcon, PencilIcon, PlusIcon, RefreshIcon, SearchIcon, TrashIcon, XIcon } from "../shell/icons";
+import { IconButton } from "../shell/IconButton";
 import { Pagination } from "../shell/Pagination";
 import type { NavKey, Role } from "../shell/nav";
 import { addDays, thaiShortDate } from "../dashboard/thaiDate";
@@ -179,17 +180,17 @@ export function StationsScreen({
     if (st === "revoked") return null;
     if (st === "pending" || st === "expired") {
       return (
-        <>
-          <button type="button" className="btn btn-ghost btn-xs text-primary" onClick={() => newCode(s)}>สร้างรหัสใหม่</button>
-          <button type="button" className="btn btn-ghost btn-xs text-red-700" onClick={() => run(s.id, { type: "cancelCode" })}>{st === "pending" ? "ยกเลิกรหัส" : "เอาออก"}</button>
-        </>
+        <span className="flex justify-end gap-1">
+          <IconButton label="สร้างรหัสใหม่" icon={RefreshIcon} tone="primary" onClick={() => newCode(s)} />
+          <IconButton label={st === "pending" ? "ยกเลิกรหัส" : "เอาออก"} icon={st === "pending" ? XIcon : TrashIcon} tone="danger" onClick={() => run(s.id, { type: "cancelCode" })} />
+        </span>
       );
     }
     return (
-      <>
-        <button type="button" className="btn btn-ghost btn-xs" onClick={() => { setRename({ id: s.id, name: s.name }); setRenameTried(false); }}>เปลี่ยนชื่อ</button>
-        <button type="button" className="btn btn-ghost btn-xs text-red-700" onClick={() => setRevoke(s.id)}>ยกเลิกเครื่อง</button>
-      </>
+      <span className="flex justify-end gap-1">
+        <IconButton label="เปลี่ยนชื่อ" icon={PencilIcon} onClick={() => { setRename({ id: s.id, name: s.name }); setRenameTried(false); }} />
+        <IconButton label="ยกเลิกเครื่อง" icon={BanIcon} tone="danger" onClick={() => setRevoke(s.id)} />
+      </span>
     );
   };
 

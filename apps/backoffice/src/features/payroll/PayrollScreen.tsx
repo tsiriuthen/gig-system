@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AppShell, type Site, type SiteSelection } from "../shell/AppShell";
 import { ConfirmDialog } from "../shell/ConfirmDialog";
-import { ChevronLeftIcon, ChevronRightIcon, RefreshIcon, SearchIcon, XIcon } from "../shell/icons";
+import { CheckCircleIcon, ChevronLeftIcon, ChevronRightIcon, DownloadIcon, EyeIcon, RefreshIcon, SearchIcon, XIcon } from "../shell/icons";
+import { IconButton } from "../shell/IconButton";
 import { Pagination } from "../shell/Pagination";
 import type { NavKey, Role } from "../shell/nav";
 import { thaiDate, thaiShortDate } from "../dashboard/thaiDate";
@@ -240,14 +241,14 @@ export function PayrollScreen({
                           </td>
                           <td className="text-right">
                             {r.status === "approved" ? (
-                              <>
-                                <button type="button" className="btn btn-ghost btn-xs" onClick={() => setOpen(r.code)}>ดูเอกสาร</button>
-                                <button type="button" className="btn btn-outline btn-primary btn-xs" onClick={() => download(r)}>ดาวน์โหลด PDF</button>
-                              </>
+                              <span className="flex justify-end gap-1">
+                                <IconButton label="ดูเอกสาร" icon={EyeIcon} onClick={() => setOpen(r.code)} />
+                                <IconButton label="ดาวน์โหลด PDF" icon={DownloadIcon} tone="primary" onClick={() => download(r)} />
+                              </span>
                             ) : r.status === "ready" && canApprove(role, siteIds, r) ? (
-                              <button type="button" className="btn btn-primary btn-xs" onClick={() => setOpen(r.code)}>ตรวจและอนุมัติ</button>
+                              <IconButton label="ตรวจและอนุมัติ" icon={CheckCircleIcon} tone="primary" onClick={() => setOpen(r.code)} />
                             ) : (
-                              <button type="button" className="btn btn-ghost btn-xs" onClick={() => setOpen(r.code)}>ดูร่าง</button>
+                              <IconButton label="ดูร่าง" icon={EyeIcon} onClick={() => setOpen(r.code)} />
                             )}
                           </td>
                         </tr>
