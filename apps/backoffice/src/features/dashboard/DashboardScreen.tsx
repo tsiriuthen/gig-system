@@ -8,8 +8,11 @@ import { DateNav } from "./DateNav";
 import { PAST_STATUSES, STATUS, TODAY_STATUSES, statusLabel } from "./status";
 import { thaiShortDate } from "./thaiDate";
 
-/** auto_closed only appears on days that are over: the system closed an entry nobody clocked out of. */
-export type PresenceStatus = "working" | "late" | "on_break" | "offsite_pending" | "clocked_out" | "auto_closed" | "not_arrived";
+/**
+ * auto_closed only appears on days that are over: the system closed an entry nobody clocked out of.
+ * on_leave: approved leave covers the shift, so the person is not expected (employees.md → การลา).
+ */
+export type PresenceStatus = "working" | "late" | "on_break" | "offsite_pending" | "clocked_out" | "auto_closed" | "on_leave" | "not_arrived";
 
 /** Work waiting for this role. Shown only as counts on the side menu. */
 export interface PendingTask {
@@ -116,7 +119,9 @@ export function DashboardScreen({
 }
 
 function PresenceBar({ counts, scheduled, past }: { counts: Record<PresenceStatus, number>; scheduled: number; past: boolean }) {
-  const arrived = scheduled - counts.not_arrived;
+  // People on leave are not expected, so they count in neither side of "arrived / expected".
+  const expected = scheduled - counts.on_leave;
+  const arrived = expected - counts.not_arrived;
   // Bar order: on site first, then gone home, then missing. A past day lists only what happened.
   const legend = past ? PAST_STATUSES.filter((s) => counts[s] > 0) : TODAY_STATUSES;
   const shown = legend.filter((s) => counts[s] > 0);
@@ -124,8 +129,11 @@ function PresenceBar({ counts, scheduled, past }: { counts: Record<PresenceStatu
     <section aria-labelledby="presence-heading" className="rounded-box border border-base-300 bg-base-100 px-5 py-4">
       <h2 id="presence-heading" className="sr-only">สรุปการเข้างาน</h2>
       <div className="flex items-baseline gap-3">
-        <span className="text-3xl font-semibold tabular-nums">{arrived} / {scheduled}</span>
-        <span className="text-sm text-muted">{past ? "เข้างาน จากที่มีกะวันนั้น" : "เข้างานแล้ว จากที่มีกะวันนี้"}</span>
+        <span className="text-3xl font-semibold tabular-nums">{arrived} / {expected}</span>
+        <span className="text-sm text-muted">
+          {past ? "เข้างาน จากที่ต้องมาวันนั้น" : "เข้างานแล้ว จากที่ต้องมาวันนี้"}
+          {counts.on_leave > 0 && ` · ไม่นับคนลา ${counts.on_leave} คน`}
+        </span>
       </div>
       <div className="mt-3 flex h-3.5 gap-0.5" aria-hidden="true">
         {shown.map((s, i) => (

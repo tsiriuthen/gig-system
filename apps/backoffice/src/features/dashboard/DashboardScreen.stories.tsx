@@ -112,3 +112,6 @@ export const Loading: Story = { args: { state: "loading" } };
 
 /** โหลดไม่ได้ */
 export const LoadError: Story = { args: { state: "error" } };
+
+/** กรองเฉพาะคนลา: ป้ายบอกประเภทการลา ไม่นับเป็นคนที่ต้องมา */
+export const FilterOnLeave: Story = { args: { entries: BUSY_ENTRIES, initialStatus: "on_leave" } };

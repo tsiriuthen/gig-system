@@ -6,6 +6,7 @@ import { PAGE_SIZES, Pagination } from "../shell/Pagination";
 import type { PresenceStatus } from "./DashboardScreen";
 import { STATUS, statusLabel } from "./status";
 import { StatusSelect } from "./StatusSelect";
+import { LEAVE_LABEL, type LeaveType } from "../employees/types";
 
 export interface TodayEntry {
   id: string;
@@ -19,6 +20,8 @@ export interface TodayEntry {
   clockIn?: string;
   clockOut?: string;
   status: PresenceStatus;
+  /** With status on_leave: which leave, shown in the badge. */
+  leave?: LeaveType;
 }
 
 const toMinutes = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
@@ -34,8 +37,10 @@ export function shiftCovers(shift: string, time: string) {
   return end >= start ? t >= start && t <= end : t >= start || t <= end;
 }
 
-/** Latest clock-in first; people who haven't clocked in go last, earliest shift first. */
+/** Latest clock-in first; people who haven't clocked in go next, earliest shift first; people on leave go last. */
 export function sortByLatestClockIn(a: TodayEntry, b: TodayEntry) {
+  const la = a.status === "on_leave", lb = b.status === "on_leave";
+  if (la !== lb) return la ? 1 : -1;
   if (a.clockIn && b.clockIn) return b.clockIn.localeCompare(a.clockIn);
   if (a.clockIn) return -1;
   if (b.clockIn) return 1;
@@ -52,7 +57,7 @@ function formatDiff(m: number) {
 export function ClockInCell({ entry, now }: { entry: TodayEntry; now?: string }) {
   const start = toMinutes(entry.shift);
   if (!entry.clockIn) {
-    if (!now) return <span className="text-muted">–</span>;
+    if (!now || entry.status === "on_leave") return <span className="text-muted">–</span>;
     const over = toMinutes(now) - start;
     return (
       <span>
@@ -159,7 +164,7 @@ export function TodayTable({
                 <td className="tabular-nums">{e.shift}</td>
                 <td className="tabular-nums"><ClockInCell entry={e} now={now} /></td>
                 <td className="tabular-nums">{e.clockOut ?? <span className="text-muted">–</span>}</td>
-                <td><span className={`badge ${STATUS[e.status].tone} border-0 font-semibold`}>{statusLabel(e.status, past)}</span></td>
+                <td><span className={`badge ${STATUS[e.status].tone} border-0 font-semibold`}>{e.status === "on_leave" && e.leave ? LEAVE_LABEL[e.leave] : statusLabel(e.status, past)}</span></td>
               </tr>
             ))}
           </tbody>

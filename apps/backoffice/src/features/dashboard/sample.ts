@@ -4,7 +4,7 @@ import type { TodayEntry } from "./TodayTable";
 
 /** 100 people across three sites. */
 const BUSY_COUNTS: Partial<Record<PresenceStatus, number>> = {
-  working: 58, late: 9, on_break: 8, offsite_pending: 3, clocked_out: 10, not_arrived: 12,
+  working: 58, late: 9, on_break: 8, offsite_pending: 3, clocked_out: 10, on_leave: 4, not_arrived: 8,
 };
 
 export const HR_TASKS: PendingTask[] = [
@@ -34,6 +34,7 @@ export const SMALL_ENTRIES: TodayEntry[] = [
   t({ id: "6", code: "EMP-0180", name: "กมล ศรีวัฒน์", siteName: "สาขาอารีย์", shift: "09:00–18:00", clockIn: "09:05", status: "offsite_pending" }),
   t({ id: "7", code: "EMP-0184", name: "ณัฐวุฒิ พึ่งบุญ", siteName: "สาขาอารีย์", shift: "10:00–19:00", clockIn: "10:21", status: "late" }),
   t({ id: "8", code: "EMP-0190", name: "สุดา บุญมี", siteName: "สาขาอารีย์", shift: "10:00–19:00", clockIn: "09:48", status: "working" }),
+  t({ id: "9", code: "EMP-0015", name: "สุนันทา มีชัย", siteName: "สาขาสยาม", shift: "09:00–18:00", status: "on_leave", leave: "sick" }),
 ];
 
 /** สาขาสยาม only: the same morning seen by its manager. */
@@ -59,9 +60,10 @@ export const BUSY_ENTRIES: TodayEntry[] = (Object.entries(BUSY_COUNTS) as [Prese
       lastName: lasts[(i * 3) % lasts.length],
       siteName: sites[i % sites.length],
       shift,
-      clockIn: status === "not_arrived" ? undefined : hhmm(start + offset),
+      clockIn: status === "not_arrived" || status === "on_leave" ? undefined : hhmm(start + offset),
       clockOut: status === "clocked_out" ? hhmm(start + 9 * 60 - (i % 5)) : undefined,
       status,
+      leave: status === "on_leave" ? (["sick", "personal", "vacation"] as const)[i % 3] : undefined,
     };
   });
 
@@ -75,4 +77,5 @@ export const YESTERDAY_ENTRIES: TodayEntry[] = [
   t({ id: "y6", code: "EMP-0180", name: "กมล ศรีวัฒน์", siteName: "สาขาอารีย์", shift: "09:00–18:00", clockIn: "09:00", clockOut: "17:55", status: "offsite_pending" }),
   t({ id: "y7", code: "EMP-0184", name: "ณัฐวุฒิ พึ่งบุญ", siteName: "สาขาอารีย์", shift: "10:00–19:00", clockIn: "10:05", clockOut: "19:02", status: "clocked_out" }),
   t({ id: "y8", code: "EMP-0190", name: "สุดา บุญมี", siteName: "สาขาอารีย์", shift: "10:00–19:00", clockIn: "09:51", clockOut: "19:00", status: "clocked_out" }),
+  t({ id: "y9", code: "EMP-0015", name: "สุนันทา มีชัย", siteName: "สาขาสยาม", shift: "09:00–18:00", status: "on_leave", leave: "personal" }),
 ];
