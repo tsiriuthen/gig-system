@@ -62,6 +62,30 @@
 - [ ] ลิงก์ตั้งรหัสผ่านใหม่ใช้ซ้ำไม่ได้
 - [ ] ทุกหน้าและทุกสถานะมี story ใน Storybook
 
+## API
+
+อยู่ที่ `apps/api/accounts` ใช้ session cookie ของ Django บัญชีคือ `User` ของ Django คู่กับ `StaffProfile` ที่เก็บรหัสพนักงาน role และสาขาที่ผู้บริหารดูแล ตอนนี้แอดมินเพิ่มบัญชีได้ที่ Django admin หรือใช้บัญชีตัวอย่างจาก `python manage.py seed_backoffice`
+
+| Method | Path | ใช้ทำอะไร |
+|---|---|---|
+| GET | `/api/backoffice/auth/csrf/` | ตั้ง cookie `csrftoken` และส่ง token กลับ ทุก POST ต้องแนบ header `X-CSRFToken` |
+| POST | `/api/backoffice/auth/login/` | `{email, password}` ได้ข้อมูลผู้ใช้เหมือน `me` |
+| POST | `/api/backoffice/auth/logout/` | 204 |
+| GET | `/api/backoffice/auth/me/` | `{code, name, email, role, sites}` ผู้บริหารได้เฉพาะสาขาที่ดูแล role อื่นได้ทุกสาขา ไม่ได้ล็อกอินหรือหมดอายุได้ 401 ให้แสดง "หมดเวลาการใช้งาน" |
+| POST | `/api/backoffice/auth/password-reset/` | `{email}` ได้ 202 ทุกกรณี |
+| GET | `/api/backoffice/auth/password-reset/check/?token=` | 200 ลิงก์ยังใช้ได้ หรือ 410 |
+| POST | `/api/backoffice/auth/password-reset/confirm/` | `{token, password}` |
+
+ผลของการล็อกอิน:
+
+- **400** `{"code": "invalid_credentials", "attempts_left"}` ข้อความเดียวกันทั้งอีเมลผิดและรหัสผ่านผิด `attempts_left` เป็นตัวเลขเมื่อเหลือไม่เกิน 3 ครั้ง นอกนั้นเป็น `null`
+- **423** `{"code": "locked", "minutes_left"}` ผิด 5 ครั้งติดกัน ล็อก 15 นาที ระหว่างล็อกรหัสผ่านถูกก็เข้าไม่ได้ ล็อกอินสำเร็จแล้วนับใหม่
+- **403** `{"code": "disabled"}` บัญชีถูกปิด บอกเฉพาะเมื่อรหัสผ่านถูก คนที่เดารหัสจึงไม่รู้ว่าบัญชีถูกปิด
+
+ลืมรหัสผ่าน: ลิงก์ `BACKOFFICE_URL/reset-password?token=…` ใช้ได้ครั้งเดียว หมดอายุใน 30 นาที (ใช้ token ของ Django ที่เปลี่ยนทันทีเมื่อรหัสผ่านเปลี่ยน) ถ้าลิงก์ใช้ไม่ได้ได้ **410** `{"code": "invalid_token"}` รหัสผ่านไม่ผ่านเงื่อนไขได้ **400** `{"password": [...]}` เป็นรายการเงื่อนไขที่ยังไม่ผ่าน ขอลิงก์ได้ไม่เกิน 5 ครั้งต่อชั่วโมงต่อ IP (`PASSWORD_RESET_THROTTLE_RATE`)
+
+อยู่ในระบบได้ 8 ชั่วโมงหลังล็อกอิน (`SESSION_COOKIE_AGE`) หน้าล็อกอินและลืมรหัสผ่านตรวจ CSRF ด้วย แม้ยังไม่ได้ล็อกอิน
+
 ## คำถามที่ยังเปิดอยู่
 
 - เงื่อนไขรหัสผ่านและจำนวนครั้งก่อนล็อก ใช้ตามที่เสนอไหม

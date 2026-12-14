@@ -85,12 +85,19 @@ class ApplicationSequence(models.Model):
 
 class Application(models.Model):
     class Status(models.TextChoices):
-        PENDING = "pending", "รอพิจารณา"
-        REJECTED = "rejected", "ไม่ผ่าน"
-        HIRED = "hired", "รับเข้าทำงาน"
+        # See docs/requirements/backoffice/applicants.md
+        REVIEWING = "reviewing", "กำลังพิจารณา"
+        AWAITING_APPROVAL = "awaiting_approval", "รอผู้บริหารอนุมัติ"
+        HIRED = "hired", "รับ"
+        REJECTED = "rejected", "ไม่รับ"
+
+    # Waiting for someone: HR (reviewing) or the site manager (awaiting approval).
+    OPEN = [Status.REVIEWING, Status.AWAITING_APPROVAL]
 
     application_no = models.CharField(max_length=20, unique=True, help_text="RC-<พ.ศ.>-<running 5 digits>")
-    status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.REVIEWING)
+    # When the application reached its current status: how long it has been waiting.
+    status_changed_at = models.DateTimeField()
 
     first_name = models.CharField(max_length=100)
     last_name = models.CharField(max_length=100)
@@ -121,16 +128,58 @@ class Application(models.Model):
     consented_at = models.DateTimeField()
     created_at = models.DateTimeField(auto_now_add=True)
 
+    # Employment HR fills in before sending to the site manager (B1). Kept when sent back.
+    employment_site = models.ForeignKey(Site, on_delete=models.PROTECT, null=True, blank=True, related_name="+")
+    employment_start = models.DateField(null=True, blank=True)
+    employment_end = models.DateField(null=True, blank=True)
+    employment_position = models.ForeignKey(
+        "employees.Position", on_delete=models.PROTECT, null=True, blank=True, related_name="+"
+    )
+    employment_note = models.TextField(max_length=500, blank=True)
+
+    # Set when a site manager sent it back to HR (R4-Q1); cleared when HR sends it again.
+    returned_reason = models.TextField(max_length=500, blank=True)
+    returned_by = models.ForeignKey(
+        "accounts.StaffProfile", on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+    returned_at = models.DateTimeField(null=True, blank=True)
+    reject_reason = models.TextField(max_length=500, blank=True)
+
     class Meta:
         ordering = ["-created_at"]
         constraints = [
             # One application waiting for review per phone (register.md acceptance criteria).
             models.UniqueConstraint(
                 fields=["phone"],
-                condition=Q(status="pending"),
-                name="one_pending_application_per_phone",
+                condition=Q(status__in=["reviewing", "awaiting_approval"]),
+                name="one_open_application_per_phone",
             ),
         ]
 
     def __str__(self):
         return f"{self.application_no} {self.first_name} {self.last_name}"
+
+
+class ApplicationEvent(models.Model):
+    """One line of an application's history: who did what, when (overview: keep every change)."""
+
+    class Kind(models.TextChoices):
+        SUBMITTED = "submitted"
+        SENT = "sent"
+        RECALLED = "recalled"
+        RETURNED = "returned"
+        REJECTED = "rejected"
+        APPROVED = "approved"
+        PIN_EMAIL = "pin_email"
+
+    application = models.ForeignKey(Application, on_delete=models.CASCADE, related_name="events")
+    kind = models.CharField(max_length=20, choices=Kind.choices)
+    # None for the applicant themself, or the system.
+    actor = models.ForeignKey("accounts.StaffProfile", on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
+    # The site it was sent to, approved for or returned from: what a site manager may see.
+    site = models.ForeignKey(Site, on_delete=models.PROTECT, null=True, blank=True, related_name="+")
+    text = models.CharField(max_length=600)
+    at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["at", "id"]

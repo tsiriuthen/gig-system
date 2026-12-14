@@ -48,6 +48,8 @@ INSTALLED_APPS = [
     # local
     'core',
     'recruitment',
+    'accounts',
+    'employees',
 ]
 
 MIDDLEWARE = [
@@ -134,6 +136,18 @@ MAILERS = {
         'BACKEND': 'django.core.mail.backends.console.EmailBackend',
     },
 }
+DEFAULT_FROM_EMAIL = env('DEFAULT_FROM_EMAIL', default='Gig System <no-reply@localhost>')
+
+# Links in emails: set PIN (timeclock) and set a new password (backoffice).
+TIMECLOCK_URL = env('TIMECLOCK_URL', default='http://localhost:3000')
+BACKOFFICE_URL = env('BACKOFFICE_URL', default='http://localhost:3002')
+
+
+# Backoffice sign-in (docs/requirements/backoffice/auth.md)
+SESSION_COOKIE_AGE = 8 * 60 * 60
+SESSION_COOKIE_HTTPONLY = True
+# Password reset links work once and expire after 30 minutes.
+PASSWORD_RESET_TIMEOUT = 30 * 60
 
 
 # CORS (Next.js frontend)
@@ -142,13 +156,21 @@ CORS_ALLOWED_ORIGINS = env.list(
     'CORS_ALLOWED_ORIGINS',
     default=['http://localhost:3000', 'http://localhost:3001', 'http://localhost:3002'],
 )
+# The backoffice sends its session cookie and X-CSRFToken from these origins.
+CORS_ALLOW_CREDENTIALS = True
+CSRF_TRUSTED_ORIGINS = CORS_ALLOWED_ORIGINS
 
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': [
-        'rest_framework.authentication.SessionAuthentication',
+        'accounts.authentication.BackofficeSession',
+    ],
+    'DEFAULT_PERMISSION_CLASSES': [
+        'accounts.authentication.IsBackofficeUser',
     ],
     'DEFAULT_THROTTLE_RATES': {
         # Application sends per IP address (recruitment.views.ApplicationThrottle).
         'applications': env('APPLICATION_THROTTLE_RATE', default='10/hour'),
+        # Forgot-password requests per IP address (accounts.views.ResetThrottle).
+        'password_reset': env('PASSWORD_RESET_THROTTLE_RATE', default='5/hour'),
     },
 }

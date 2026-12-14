@@ -5,7 +5,8 @@ from django.db.models import Prefetch
 from django.utils.cache import patch_cache_control
 from django.utils.http import parse_etags, quote_etag
 from rest_framework import status
-from rest_framework.decorators import api_view, authentication_classes, throttle_classes
+from rest_framework.decorators import api_view, authentication_classes, permission_classes, throttle_classes
+from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle
 
@@ -14,7 +15,8 @@ from recruitment.serializers import ApplicationCreatedSerializer, ApplicationSer
 from recruitment.services import ALREADY_EMPLOYEE, ApplicationRejected
 
 # The register page is public: no sign-in, so no session and no CSRF check.
-PUBLIC = authentication_classes([])
+def PUBLIC(view):
+    return permission_classes([AllowAny])(authentication_classes([])(view))
 
 REJECTED_DETAIL = {
     "duplicate_pending": "เบอร์นี้ส่งใบสมัครไว้แล้ว อยู่ระหว่างพิจารณา",
