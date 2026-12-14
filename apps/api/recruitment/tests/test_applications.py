@@ -15,6 +15,9 @@ def post(client, data):
 @pytest.fixture
 def today(monkeypatch):
     """Pin Bangkok's date to 14 Dec 2026 (พ.ศ. 2569)."""
+    # Import every view first: a module first imported while the date is pinned would keep the
+    # pinned function after the test (`from recruitment.services import bangkok_today`).
+    import config.urls  # noqa: F401
 
     def pin(d=date(2026, 12, 14)):
         monkeypatch.setattr("recruitment.serializers.bangkok_today", lambda: d)
