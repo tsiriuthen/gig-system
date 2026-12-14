@@ -111,9 +111,9 @@ export function lateBy(e: TimeEntry, threshold: number) {
 /** The nearest quarter hour (R1-Q3); the user picks when to use it (R2-Q2). */
 export const roundQuarter = (t: string) => clock(Math.round(minutes(t) / 15) * 15);
 
-/** The site's pay for that month was approved: no more changes (C2, R2-Q9). */
+/** The employee's pay for that month was approved: no more changes (C2, R15-Q5). Keyed by employee code. */
 export const isLocked = (e: TimeEntry, lockedMonths: Record<string, string[]>) =>
-  (lockedMonths[e.siteId] ?? []).includes(e.date.slice(0, 7));
+  (lockedMonths[e.employeeCode] ?? []).includes(e.date.slice(0, 7));
 
 /** Temporary employees' entries not yet adjusted for pay (R9-Q3). Permanent employees are paid monthly: no adjusting (R9-Q1). */
 export const needsAdjust = (e: TimeEntry) => e.employeeType === "temp" && (e.status === "normal" || e.status === "auto_closed");

@@ -5,8 +5,8 @@ import type { TimeEntry } from "./types";
 /** Late threshold per site in minutes, set in the Sites module; default 15 (R7-Q2). */
 export const LATE_THRESHOLDS: Record<string, number> = { siam: 15, ari: 10, thonglor: 15 };
 
-/** Months whose pay is approved, per site: these entries are locked (C2, R2-Q9). */
-export const LOCKED_MONTHS: Record<string, string[]> = { thonglor: ["2026-11"] };
+/** Months whose pay is approved, per employee: these entries are locked (C2, R15-Q5). */
+export const LOCKED_MONTHS: Record<string, string[]> = { "EMP-0145": ["2026-11"] };
 
 const ago = (d: number) => addDays(TODAY, -d);
 const HR = "วรรณา ศรีสุข";
@@ -102,7 +102,7 @@ export const TIME_ENTRIES: TimeEntry[] = [
     rejectedNote: "อยู่ห่างร้านมาก ยังไม่ได้เริ่มงาน ให้ลงเวลาเมื่อมาถึงร้าน",
     history: [{ at: ago(5), by: "ปกรณ์ มีสุข", text: "ไม่อนุมัติคำขอนอกสถานที่", reason: "อยู่ห่างร้านมาก ยังไม่ได้เริ่มงาน ให้ลงเวลาเมื่อมาถึงร้าน" }],
   }),
-  // Thonglor's November pay is approved: locked.
+  // Kanya's November pay is approved: locked.
   entry(13, P.kanya, {
     siteId: "thonglor", date: ago(4), shift: { start: "09:00", end: "17:00" },
     in: "08:58", out: "17:30", outMethod: "qr", breaks: [{ start: "12:00", end: "13:00" }], status: "normal",

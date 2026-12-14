@@ -29,6 +29,7 @@ export interface TimeEntriesScreenProps {
   /** Late threshold in minutes per site (R7-Q2). */
   lateThresholds: Record<string, number>;
   /** Months ("YYYY-MM") whose pay is approved, per site (C2, R2-Q9). */
+  /** Approved months per employee code (payroll.md). */
   lockedMonths: Record<string, string[]>;
   /** Other menu badges; the "รายการลงเวลา" badge is counted from `entries`. */
   badges?: Partial<Record<NavKey, number>>;
