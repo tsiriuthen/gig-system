@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AppShell, type Site, type SiteSelection } from "../shell/AppShell";
-import { DateField } from "../shell/DateField";
+import { DateField } from "@gig/ui";
 import { RefreshIcon, SearchIcon } from "../shell/icons";
 import type { NavKey, Role } from "../shell/nav";
 import { PAGE_SIZES, Pagination } from "../shell/Pagination";

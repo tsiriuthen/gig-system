@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { ConfirmDialog } from "../shell/ConfirmDialog";
-import { DateField } from "../shell/DateField";
+import { DateField } from "@gig/ui";
 import { IconButton } from "../shell/IconButton";
 import { PencilIcon, SearchIcon, XIcon } from "../shell/icons";
 import { Pagination } from "../shell/Pagination";

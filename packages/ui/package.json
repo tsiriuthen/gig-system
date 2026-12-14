@@ -10,15 +10,18 @@
   "scripts": {
     "lint": "tsc --noEmit"
   },
-  "peerDependencies": {
-    "react": "^19",
-    "react-dom": "^19"
-  },
   "devDependencies": {
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "daisyui": "^5.8.3",
     "tailwindcss": "^4.3.3",
     "typescript": "^5"
+  },
+  "dependencies": {
+    "react-day-picker": "^10.0.2"
+  },
+  "peerDependencies": {
+    "react": "^19",
+    "react-dom": "^19"
   }
 }

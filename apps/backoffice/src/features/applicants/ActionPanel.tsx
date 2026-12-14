@@ -4,7 +4,7 @@ import { useState, type ReactNode } from "react";
 import type { Site } from "../shell/AppShell";
 import type { Role } from "../shell/nav";
 import { thaiDate } from "../dashboard/thaiDate";
-import { DateField } from "../shell/DateField";
+import { DateField } from "@gig/ui";
 import { RateNote } from "../settings/RateNote";
 import { offeredPositions, rateFor, type SiteRate } from "../settings/types";
 import type { Applicant, Employment, Position } from "./types";

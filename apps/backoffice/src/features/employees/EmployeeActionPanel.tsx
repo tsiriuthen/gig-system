@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { addDays, thaiDate } from "../dashboard/thaiDate";
 import { ConfirmDialog } from "../shell/ConfirmDialog";
-import { DateField } from "../shell/DateField";
+import { DateField } from "@gig/ui";
 import type { Role } from "../shell/nav";
 import type { ActionContext } from "../applicants/ActionPanel";
 import { RateNote } from "../settings/RateNote";

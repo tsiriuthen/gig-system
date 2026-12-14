@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { thaiDate } from "../dashboard/thaiDate";
-import { DateField } from "../shell/DateField";
+import { DateField } from "@gig/ui";
 import { IconButton } from "../shell/IconButton";
 import { XIcon } from "../shell/icons";
 import {

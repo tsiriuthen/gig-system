@@ -5,8 +5,7 @@ import { DayPicker } from "react-day-picker";
 import { th } from "react-day-picker/locale";
 import { CalendarIcon, ChevronLeftIcon, ChevronRightIcon } from "../shell/icons";
 import { addDays, thaiDate } from "./thaiDate";
-import "../shell/date-picker.css";
-import { thaiCaption, toDate, toIso } from "../shell/calendar";
+import { thaiCaption, toDate, toIso } from "@gig/ui";
 
 /** Step a day back or forward, pick any past date from a month calendar, or jump back to today. No future dates. */
 export function DateNav({

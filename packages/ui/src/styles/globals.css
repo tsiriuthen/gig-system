@@ -1,5 +1,6 @@
 /* Shared Tailwind + daisyUI setup for every gig-system frontend and Storybook. */
 @import "tailwindcss";
+@import "./date-picker.css";
 @plugin "daisyui" {
   themes: false;
 }

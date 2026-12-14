@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { AppShell, type Site, type SiteSelection } from "../shell/AppShell";
-import { DateField } from "../shell/DateField";
+import { DateField } from "@gig/ui";
 import { RefreshIcon, SearchIcon } from "../shell/icons";
 import { Pagination } from "../shell/Pagination";
 import type { NavKey, Role } from "../shell/nav";

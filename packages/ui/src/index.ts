@@ -10,3 +10,6 @@ export { Combobox } from "./components/Combobox";
 export type { ComboboxOption, ComboboxProps } from "./components/Combobox";
 export { FieldLabel } from "./components/FieldLabel";
 export type { FieldLabelProps } from "./components/FieldLabel";
+export { DateField } from "./components/DateField";
+export type { DateFieldProps } from "./components/DateField";
+export { thaiCaption, thaiLongDate, thaiWeekdayDate, toDate, toIso } from "./components/calendar";

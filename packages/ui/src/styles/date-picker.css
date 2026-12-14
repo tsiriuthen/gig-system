@@ -23,3 +23,10 @@
 .date-picker .rdp-footer {
   padding: 0.25rem 0.5rem 0.25rem;
 }
+/* The arrows' bar spans the whole heading; let clicks through to the month and year buttons under it. */
+.date-picker .rdp-nav {
+  pointer-events: none;
+}
+.date-picker .rdp-nav button {
+  pointer-events: auto;
+}
