@@ -19,7 +19,9 @@ export interface Me {
 type State =
   | { status: "loading" }
   | { status: "signed_out"; expired: boolean }
-  | { status: "signed_in"; me: Me; siteId: SiteSelection; waiting: number };
+  | { status: "signed_in"; me: Me; siteId: SiteSelection; badges: Badges };
+
+type Badges = Partial<Record<NavKey, number>>;
 
 let state: State = { status: "loading" };
 let started = false;
@@ -37,7 +39,7 @@ function signedIn(me: Me) {
   const saved = localStorage.getItem(siteKey(me.code));
   const valid = saved === "all" ? me.role !== "manager" : me.sites.some((s) => s.id === saved);
   const siteId = valid ? saved! : me.role === "manager" ? me.sites[0]?.id ?? "all" : "all";
-  set({ status: "signed_in", me, siteId, waiting: state.status === "signed_in" ? state.waiting : 0 });
+  set({ status: "signed_in", me, siteId, badges: state.status === "signed_in" ? state.badges : {} });
   void refreshBadges();
 }
 
@@ -66,14 +68,22 @@ function subscribe(listener: () => void) {
 const read = () => state;
 const LOADING: State = { status: "loading" };
 
-/** The number on the "ใบสมัคร" menu (C3). Call again after an action changes it. */
+/** Where each menu's number comes from: what waits for this user (C3). */
+const SUMMARIES: Partial<Record<NavKey, string>> = {
+  applicants: "/api/backoffice/applications/summary/",
+  employees: "/api/backoffice/employees/summary/",
+  offsite: "/api/backoffice/offsite/summary/",
+};
+
+/** The numbers on the menu. Call again after an action changes one. */
 export async function refreshBadges() {
-  try {
-    const { waiting } = await get<{ waiting: number }>("/api/backoffice/applications/summary/");
-    if (state.status === "signed_in") set({ ...state, waiting });
-  } catch {
-    // The badge is a hint; leave the old number.
-  }
+  const keys = Object.keys(SUMMARIES) as NavKey[];
+  const answers = await Promise.allSettled(keys.map((k) => get<{ waiting: number }>(SUMMARIES[k]!)));
+  if (state.status !== "signed_in") return;
+  const badges = { ...state.badges };
+  // A badge is a hint: one that fails keeps its old number.
+  answers.forEach((a, i) => { if (a.status === "fulfilled") badges[keys[i]] = a.value.waiting; });
+  set({ ...state, badges });
 }
 
 export type SignInError =
@@ -155,7 +165,7 @@ export function useSignedInShell(): Shell | null {
 
 function toShell(s: State, router: ReturnType<typeof useRouter>): Shell | null {
   if (s.status !== "signed_in") return null;
-  const { me, siteId, waiting } = s;
+  const { me, siteId, badges } = s;
   return {
     me: me.code,
     props: {
@@ -163,7 +173,7 @@ function toShell(s: State, router: ReturnType<typeof useRouter>): Shell | null {
       userName: me.name,
       sites: me.sites,
       siteId,
-      badges: { applicants: waiting },
+      badges,
       onSiteChange: (next) => {
         localStorage.setItem(siteKey(me.code), next);
         if (state.status === "signed_in") set({ ...state, siteId: next });

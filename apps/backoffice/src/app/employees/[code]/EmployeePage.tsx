@@ -2,7 +2,7 @@
 
 import { useCallback } from "react";
 import { bangkokDate } from "@/features/applicants/api";
-import { useShell } from "@/features/session/session";
+import { refreshBadges, useShell } from "@/features/session/session";
 import { EmployeeDetailScreen } from "@/features/employees/EmployeeDetailScreen";
 import { loadEmployee, runEmployeeAction, withMessage } from "@/features/employees/api";
 import { usePageData } from "@/features/employees/usePageData";
@@ -24,7 +24,7 @@ export function EmployeePage({ code }: { code: string }) {
         rates={data?.options.rates ?? []}
         managers={data?.options.managers ?? {}}
         onRetry={reload}
-        onAction={(c, action) => withMessage(runEmployeeAction(c, action))}
+        onAction={(c, action) => withMessage(runEmployeeAction(c, action)).finally(() => void refreshBadges())}
       />
     </div>
   );

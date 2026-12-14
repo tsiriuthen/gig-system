@@ -5,6 +5,7 @@ import { AppShell, type Site, type SiteSelection } from "../shell/AppShell";
 import { RefreshIcon, SearchIcon } from "../shell/icons";
 import type { NavKey, Role } from "../shell/nav";
 import { PAGE_SIZES, Pagination } from "../shell/Pagination";
+import { useApiAction } from "../shell/useApiAction";
 import { OffsiteCard } from "./OffsiteCard";
 import { OFFSITE_STATUS, canDecide, type LatLng, type OffsiteRequest, type OffsiteStatus } from "./types";
 
@@ -31,8 +32,13 @@ export interface OffsiteScreenProps {
   /** Stories: open the reason form on this request. */
   initialRejectId?: string;
   showErrors?: boolean;
-  /** Called after the list is updated; the API call goes here. */
-  onDecide?: (id: string, action: OffsiteAction) => void;
+  /** An error from the last decision, shown as a toast (stories). */
+  initialError?: string;
+  /**
+   * Decides the request. A promise means the API does it: the screen waits and shows the request
+   * it resolves with, or the rejected promise's message. Nothing returned: decided here (stories).
+   */
+  onDecide?: (id: string, action: OffsiteAction) => void | Promise<OffsiteRequest>;
   onSiteChange?: (siteId: SiteSelection) => void;
   onRetry?: () => void;
   onSignOut?: () => void;
@@ -49,9 +55,16 @@ const stamp = (r: OffsiteRequest) => `${r.date} ${r.time}`;
 /** Offsite requests as a queue of cards, decided on the card (layout B). */
 export function OffsiteScreen({
   role, userName, sites, siteId, today, requests, siteLocations, badges = {}, state = "ready",
-  initialTab = "pending", initialQuery = "", initialRejectId, showErrors, onDecide, onSiteChange, onRetry, onSignOut,
+  initialTab = "pending", initialQuery = "", initialRejectId, showErrors, initialError, onDecide, onSiteChange, onRetry, onSignOut,
 }: OffsiteScreenProps) {
   const [list, setList] = useState(requests);
+  // Requests loaded by the page after the first render replace the list.
+  const [given, setGiven] = useState(requests);
+  if (given !== requests) {
+    setGiven(requests);
+    setList(requests);
+  }
+  const { busy, failure, track } = useApiAction(initialError);
   const [tab, setTab] = useState<OffsiteTab>(initialTab);
   const [query, setQuery] = useState(initialQuery);
   const [page, setPage] = useState(1);
@@ -80,16 +93,22 @@ export function OffsiteScreen({
   const badge = mine.filter((r) => r.status === "pending" && canDecide(role, userName, siteIds, r)).length;
   const siteName = (id: string) => sites.find((s) => s.id === id)?.name ?? id;
 
-  const decide = (r: OffsiteRequest, action: OffsiteAction) => {
-    const decision = { by: userName, at: today, note: action.type === "reject" ? action.reason : undefined };
-    setList((l) => l.map((x) => (x.id === r.id ? { ...x, status: action.type === "approve" ? "approved" : "rejected", decision } : x)));
+  const decide = async (r: OffsiteRequest, action: OffsiteAction) => {
+    const pending = onDecide?.(r.id, action);
+    if (pending) {
+      const next = await track(pending);
+      if (!next) return;
+      setList((l) => l.map((x) => (x.id === r.id ? next : x)));
+    } else {
+      const decision = { by: userName, at: today, note: action.type === "reject" ? action.reason : undefined };
+      setList((l) => l.map((x) => (x.id === r.id ? { ...x, status: action.type === "approve" ? "approved" : "rejected", decision } : x)));
+    }
     const name = `${r.firstName} ${r.lastName}`;
     setToast(action.type === "approve" ? `อนุมัติคำขอของ${name}แล้ว นับชั่วโมงให้แล้ว` : `ไม่อนุมัติคำขอของ${name}แล้ว พนักงานจะเห็นเหตุผล`);
-    onDecide?.(r.id, action);
   };
 
   return (
-    <div className="relative h-full">
+    <div className={`relative h-full ${busy ? "pointer-events-none cursor-wait" : ""}`} aria-busy={busy}>
       <AppShell
         role={role}
         userName={userName}
@@ -206,9 +225,13 @@ export function OffsiteScreen({
         )}
       </AppShell>
 
-      {toast && (
+      {(toast || failure) && (
         <div className="toast toast-start absolute z-50">
-          <div role="status" className="alert alert-success text-sm shadow-lg">{toast}</div>
+          {failure ? (
+            <div role="alert" className="alert alert-error text-sm shadow-lg">{failure}</div>
+          ) : (
+            <div role="status" className="alert alert-success text-sm shadow-lg">{toast}</div>
+          )}
         </div>
       )}
     </div>

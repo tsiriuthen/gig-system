@@ -1,6 +1,6 @@
 "use client";
 
-import { useShell } from "@/features/session/session";
+import { refreshBadges, useShell } from "@/features/session/session";
 import { EmployeesScreen } from "@/features/employees/EmployeesScreen";
 import { loadEmployees, runEmployeeAction, withMessage } from "@/features/employees/api";
 import { usePageData } from "@/features/employees/usePageData";
@@ -21,7 +21,7 @@ export default function EmployeesPage() {
         rates={data?.options.rates ?? []}
         managers={data?.options.managers ?? {}}
         onRetry={reload}
-        onAction={(code, action) => withMessage(runEmployeeAction(code, action))}
+        onAction={(code, action) => withMessage(runEmployeeAction(code, action)).finally(() => void refreshBadges())}
       />
     </div>
   );
