@@ -8,4 +8,5 @@ urlpatterns = [
     path("api/backoffice/auth/", include("accounts.urls")),
     path("api/backoffice/applications/", include("recruitment.backoffice_urls")),
     path("api/backoffice/", include("employees.urls")),
+    path("api/timeclock/auth/", include("employees.timeclock_urls")),
 ]

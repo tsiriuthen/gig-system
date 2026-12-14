@@ -172,5 +172,7 @@ REST_FRAMEWORK = {
         'applications': env('APPLICATION_THROTTLE_RATE', default='10/hour'),
         # Forgot-password requests per IP address (accounts.views.ResetThrottle).
         'password_reset': env('PASSWORD_RESET_THROTTLE_RATE', default='5/hour'),
+        # Timeclock sign-in tries per IP address, on top of the per-phone lockout.
+        'timeclock_login': env('TIMECLOCK_LOGIN_THROTTLE_RATE', default='60/hour'),
     },
 }

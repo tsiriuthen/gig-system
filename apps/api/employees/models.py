@@ -65,14 +65,25 @@ class Employee(models.Model):
     # Locked on the day the manager approved, for the whole employment (R3-Q3).
     hourly_rate = models.DecimalField(max_digits=8, decimal_places=2)
 
+    # Hashed like a password. Empty until the employee sets it from the emailed link.
+    pin_hash = models.CharField(max_length=128, blank=True)
     pin_set_at = models.DateTimeField(null=True, blank=True)
+    failed_logins = models.PositiveSmallIntegerField(default=0)
+    locked_until = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
+
+    # Signed in to timeclock: DRF checks this on request.user.
+    is_authenticated = True
 
     class Meta:
         ordering = ["code"]
 
     def __str__(self):
         return f"{self.code} {self.first_name} {self.last_name}"
+
+    @property
+    def name(self):
+        return f"{self.first_name} {self.last_name}"
 
 
 class PinSetupToken(models.Model):
@@ -100,3 +111,19 @@ class PinSetupToken(models.Model):
                 name="one_open_pin_token_per_employee",
             ),
         ]
+
+
+class EmployeeSession(models.Model):
+    """A timeclock sign-in on one device. The cookie holds a random token; only its hash is kept.
+
+    Kept apart from Django's sessions so a backoffice sign-out on the same browser does not sign
+    the employee out, and so setting a new PIN can end every device's sign-in.
+    """
+
+    employee = models.ForeignKey(Employee, on_delete=models.CASCADE, related_name="sessions")
+    token_hash = models.CharField(max_length=64, unique=True)
+    # "จดจำเครื่องนี้ไว้ 30 วัน": otherwise the cookie ends with the browser.
+    remember = models.BooleanField(default=True)
+    expires_at = models.DateTimeField()
+    created_at = models.DateTimeField(auto_now_add=True)
+    last_seen_at = models.DateTimeField(auto_now=True)
