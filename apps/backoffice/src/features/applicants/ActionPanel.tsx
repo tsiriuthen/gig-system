@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import type { Site } from "../shell/AppShell";
 import type { Role } from "../shell/nav";
@@ -7,6 +8,7 @@ import { thaiDate } from "../dashboard/thaiDate";
 import { DateField } from "@gig/ui";
 import { RateNote } from "../settings/RateNote";
 import { offeredPositions, rateFor, type SiteRate } from "../settings/types";
+import { can } from "./actions";
 import type { Applicant, Employment, Position } from "./types";
 
 export type PanelMode = "idle" | "reject" | "return" | "approve";
@@ -28,10 +30,8 @@ export interface ActionHandlers {
   onApprove?: () => void;
   onReturn?: (reason: string) => void;
   onReject?: (reason: string) => void;
+  onResendPin?: () => void;
 }
-
-const canHire = (role: Role) => role === "hr" || role === "admin";
-const canApprove = (role: Role) => role === "manager" || role === "admin";
 
 function Summary({ employment: e, ctx }: { employment: Employment; ctx: ActionContext }) {
   const site = ctx.sites.find((s) => s.id === e.siteId)?.name ?? e.siteId;
@@ -192,9 +192,10 @@ export function ActionPanel({
   const [mode, setMode] = useState<PanelMode>(initialMode);
   const idle = () => setMode("idle");
   const manager = ap.employment ? ctx.managers[ap.employment.siteId] : undefined;
+  const allowed = (action: Parameters<typeof can>[2]) => can(ap, ctx.role, action);
 
   if (ap.status === "reviewing") {
-    if (!canHire(ctx.role)) return <Box tone="muted">ใบสมัครนี้อยู่ระหว่าง HR พิจารณา</Box>;
+    if (!allowed("send")) return <Box tone="muted">ใบสมัครนี้อยู่ระหว่าง HR พิจารณา</Box>;
     if (mode === "reject") {
       return (
         <ReasonForm
@@ -222,7 +223,7 @@ export function ActionPanel({
   }
 
   if (ap.status === "awaiting_approval" && ap.employment) {
-    if (canApprove(ctx.role) && mode === "return") {
+    if (allowed("return") && mode === "return") {
       return (
         <ReasonForm
           title="ไม่อนุมัติ"
@@ -233,7 +234,7 @@ export function ActionPanel({
         />
       );
     }
-    if (canApprove(ctx.role) && mode === "approve") {
+    if (allowed("approve") && mode === "approve") {
       return (
         <div className="space-y-3">
           <p className="font-semibold">ยืนยันรับ {ap.firstName} {ap.lastName}</p>
@@ -250,7 +251,7 @@ export function ActionPanel({
       <div className="space-y-4">
         <p className="font-semibold">ข้อมูลการจ้าง</p>
         <Summary employment={ap.employment} ctx={ctx} />
-        {canApprove(ctx.role) ? (
+        {allowed("approve") ? (
           <div className="flex items-center gap-2 pt-1">
             <button type="button" className="btn btn-outline btn-sm" onClick={() => setMode("return")}>ไม่อนุมัติ</button>
             <button type="button" className="btn btn-primary btn-sm ml-auto" onClick={() => setMode("approve")}>อนุมัติ</button>
@@ -260,7 +261,7 @@ export function ActionPanel({
             รอ <span className="font-semibold">{manager ?? "ผู้บริหารสาขา"}</span> อนุมัติ
           </Box>
         )}
-        {canHire(ctx.role) && ctx.role !== "admin" && (
+        {allowed("recall") && (
           <button type="button" className="btn btn-ghost btn-sm text-primary" onClick={() => handlers.onWithdraw?.()}>ดึงกลับมาแก้ไข</button>
         )}
       </div>
@@ -272,10 +273,26 @@ export function ActionPanel({
       <div className="space-y-4">
         <Box tone="ok">
           <p className="font-semibold">รับเข้าทำงานแล้ว</p>
-          <p>รหัสพนักงาน <span className="font-semibold tabular-nums">{ap.employeeCode}</span> · ส่งอีเมลลิงก์ตั้ง PIN แล้ว</p>
+          <p>
+            รหัสพนักงาน <span className="font-semibold tabular-nums">{ap.employeeCode}</span>
+            {ap.pinSet ? " · ตั้ง PIN แล้ว" : ap.pinEmail?.sent !== false && " · ส่งอีเมลลิงก์ตั้ง PIN แล้ว"}
+          </p>
         </Box>
+        {ap.pinEmail?.sent === false && !ap.pinSet && (
+          <Box tone="warn">
+            <p className="font-semibold">ส่งอีเมลลิงก์ตั้ง PIN ไม่สำเร็จ</p>
+            <p>ผู้สมัครยังได้รับเข้าทำงาน กดส่งใหม่ไปที่ {ap.pinEmail.to}</p>
+          </Box>
+        )}
         {ap.employment && <Summary employment={ap.employment} ctx={ctx} />}
-        <a className="btn btn-outline btn-sm" href={`/employees/${ap.employeeCode}`}>ดูข้อมูลพนักงาน</a>
+        <div className="flex flex-wrap gap-2">
+          <Link className="btn btn-outline btn-sm" href={`/employees/${ap.employeeCode}`}>ดูข้อมูลพนักงาน</Link>
+          {!ap.pinSet && ap.pinEmail && allowed("resend_pin_email") && (
+            <button type="button" className={`btn btn-sm ${ap.pinEmail.sent ? "btn-ghost text-primary" : "btn-primary"}`} onClick={() => handlers.onResendPin?.()}>
+              ส่งลิงก์ตั้ง PIN ใหม่
+            </button>
+          )}
+        </div>
       </div>
     );
   }

@@ -14,6 +14,8 @@ export type ScanResult =
       lateMinutes?: number;
       /** Hours worked in this entry, shown on clock-out. */
       worked?: string;
+      /** A permanent employee's day off: recorded, waiting for a manager to approve (R7-Q3). */
+      noShift?: boolean;
     }
   /** Scanned at site B while still clocked in at site A: A was closed, B opened. */
   | { kind: "site_switch"; time: string; date: string; siteName: string; closedSiteName: string; closedWorked: string }
@@ -25,7 +27,9 @@ export type ScanResult =
   | { kind: "outside_hours" }
   /** QR came from a station HR has revoked. */
   | { kind: "station_revoked" }
-  | { kind: "network" };
+  | { kind: "network" }
+  /** Anything else the server refused, with its message. */
+  | { kind: "refused"; detail: string };
 
 export interface ScanResultScreenProps {
   result: ScanResult;
@@ -93,6 +97,9 @@ function Body({ result }: { result: ScanResult }) {
           {result.lateMinutes != null && result.lateMinutes > 0 && (
             <p className="mt-4 rounded-full bg-warning px-4 py-1.5 text-sm font-semibold text-warning-content">สาย {result.lateMinutes} นาที</p>
           )}
+          {result.noShift && (
+            <p className="mt-4 rounded-2xl bg-warning px-4 py-2 text-sm font-semibold text-warning-content">วันนี้ไม่มีกะ รายการนี้รอผู้บริหารสาขาหรือ HR อนุมัติ</p>
+          )}
           <Detail
             rows={[
               ["สถานที่", result.siteName],
@@ -151,6 +158,8 @@ function Body({ result }: { result: ScanResult }) {
       return (
         <Failure title="ลงเวลาไม่สำเร็จ" text="มือถือเชื่อมต่ออินเทอร์เน็ตไม่ได้ ลองอีกครั้ง หรือพิมพ์รหัสพนักงานที่เครื่องคอมของสถานที่แทน" />
       );
+    case "refused":
+      return <Failure title="ลงเวลาไม่สำเร็จ" text={result.detail} />;
   }
 }
 

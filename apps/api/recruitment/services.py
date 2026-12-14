@@ -4,7 +4,7 @@ from zoneinfo import ZoneInfo
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
-from recruitment.models import Application, ApplicationSequence
+from recruitment.models import Application, ApplicationEvent, ApplicationSequence
 
 BANGKOK = ZoneInfo("Asia/Bangkok")
 BUDDHIST_ERA_OFFSET = 543
@@ -27,10 +27,11 @@ def bangkok_today() -> date:
 
 
 def check_phone(phone: str) -> None:
-    # Until there is an Employee model, a hired application is what makes someone an employee.
-    if Application.objects.filter(phone=phone, status=Application.Status.HIRED).exists():
+    from employees.models import Employee
+
+    if Employee.objects.filter(phone=phone).exists():
         raise ApplicationRejected(ALREADY_EMPLOYEE)
-    if Application.objects.filter(phone=phone, status=Application.Status.PENDING).exists():
+    if Application.objects.filter(phone=phone, status__in=Application.OPEN).exists():
         raise ApplicationRejected(DUPLICATE_PENDING)
 
 
@@ -56,14 +57,17 @@ def submit_application(data: dict) -> Application:
     }
     try:
         with transaction.atomic():
+            now = timezone.now()
             application = Application.objects.create(
                 application_no=next_application_no(),
-                consented_at=timezone.now(),
+                consented_at=now,
+                status_changed_at=now,
                 **fields,
             )
             application.sites.set(data["site_ids"])
+            ApplicationEvent.objects.create(application=application, kind=ApplicationEvent.Kind.SUBMITTED, text="สมัครผ่าน Recruit")
     except IntegrityError:
-        # Another request for the same phone got in first (one pending application per phone).
+        # Another request for the same phone got in first (one open application per phone).
         check_phone(data["phone"])
         raise
     return application

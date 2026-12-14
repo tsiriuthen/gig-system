@@ -29,6 +29,9 @@ export const InvalidCode: Story = { args: { defaultCode: "K7QF2M9Y", error: "inv
 /** รหัสเกิน 24 ชั่วโมง */
 export const ExpiredCode: Story = { args: { defaultCode: "K7QF2M9X", error: "expired_code" } };
 
+/** ลองรหัสผิดหลายครั้งจากเครื่องเดียวกัน */
+export const RateLimited: Story = { args: { defaultCode: "K7QF2M9X", error: "rate_limited" } };
+
 /** เครื่องนี้ไม่มีเน็ต */
 export const NetworkError: Story = { args: { defaultCode: "K7QF2M9X", error: "network" } };
 

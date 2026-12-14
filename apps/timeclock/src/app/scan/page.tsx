@@ -1,68 +1,117 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { scanQr } from "@/features/clock/api";
+import { DEV_QR_KEY, devScanning, saveScan } from "@/features/clock/lastScan";
 import { ScanScreen, type CameraState } from "@/features/clock/ScanScreen";
-import type { ScanResult } from "@/features/clock/ScanResultScreen";
-import { EMPLOYEE, LATE_AFTER, SHIFT } from "@/features/demo/sample";
-import { addToFeed, update, useDemo, type DemoState } from "@/features/demo/store";
-import { hhmm, hours, minutesAfter, thaiDate } from "@/features/demo/time";
+import { useClock } from "@/features/clock/useClock";
+import { useEmployee } from "@/features/session/session";
 
-/** What a scan at the shift's site records now. */
-function scan(s: DemoState): { result: ScanResult; change: Partial<DemoState> } {
-  const now = new Date();
-  const base = { time: hhmm(now), date: thaiDate(now), siteName: SHIFT.siteName };
-  if (s.status === "off_duty") {
-    const late = minutesAfter(SHIFT.start, now);
-    return {
-      result: { kind: "success", action: "clock_in", ...base, shift: `${SHIFT.start} – ${SHIFT.end}`, lateMinutes: late > LATE_AFTER ? late : undefined },
-      change: { status: "on_duty", clockInAt: now.getTime(), breakAt: undefined },
-    };
-  }
+interface Detector { detect(source: HTMLVideoElement): Promise<{ rawValue: string }[]> }
+type DetectorClass = new (options: { formats: string[] }) => Detector;
+const LOOK_EVERY_MS = 250;
+/** jsQR reads a frame scaled down to this width: enough for a QR filling part of the view, and fast. */
+const FRAME_WIDTH = 480;
+
+/** The browser's own reader where there is one (Chrome on Android), else jsQR (Safari on iPhone). */
+async function reader(): Promise<Detector> {
+  const Found = (window as unknown as { BarcodeDetector?: DetectorClass }).BarcodeDetector;
+  if (Found) return new Found({ formats: ["qr_code"] });
+  const { default: jsQR } = await import("jsqr");
+  const canvas = document.createElement("canvas");
+  const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
   return {
-    result: { kind: "success", action: "clock_out", ...base, worked: hours(now.getTime() - (s.clockInAt ?? now.getTime())) },
-    change: { status: "off_duty", clockInAt: undefined, breakAt: undefined },
+    async detect(video) {
+      if (!video.videoWidth) return [];
+      canvas.width = FRAME_WIDTH;
+      canvas.height = Math.round((video.videoHeight / video.videoWidth) * FRAME_WIDTH);
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      const found = jsQR(ctx.getImageData(0, 0, canvas.width, canvas.height).data, canvas.width, canvas.height, { inversionAttempts: "dontInvert" });
+      return found ? [{ rawValue: found.data }] : [];
+    },
   };
 }
 
-// Demo: the camera is not used yet; a button in the viewfinder stands in for scanning the station QR.
+// The back camera looks for the station QR. Without a camera the page says so; the station keypad still works.
 export default function ScanPage() {
-  const s = useDemo();
+  const employee = useEmployee();
+  const { clock } = useClock(!!employee);
   const router = useRouter();
+  const video = useRef<HTMLVideoElement>(null);
   const [camera, setCamera] = useState<CameraState>("starting");
-  useEffect(() => {
-    const t = setTimeout(() => setCamera("scanning"), 700);
-    return () => clearTimeout(t);
-  }, []);
-  useEffect(() => {
-    if (s && !s.signedIn) router.replace("/login");
-  }, [s, router]);
-  if (!s?.signedIn) return null;
+  const sent = useRef(false);
 
-  const fake = () => {
+  const send = useCallback(async (token: string) => {
+    if (sent.current) return;
+    sent.current = true;
     setCamera("sending");
-    setTimeout(() => {
-      const { result, change } = scan(s);
-      update({ ...change, lastScan: result });
-      if (result.kind === "success") {
-        addToFeed({ name: EMPLOYEE.name, action: result.action, time: result.time, late: !!result.lateMinutes });
-      }
-      router.push("/scan/result");
-    }, 700);
-  };
+    saveScan(await scanQr(token));
+    router.push("/scan/result");
+  }, [router]);
 
+  useEffect(() => {
+    if (!employee) return;
+    let stream: MediaStream | undefined;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let stop = false;
+    const start = async () => {
+      if (!navigator.mediaDevices?.getUserMedia) return setCamera("unavailable");
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
+      } catch (e) {
+        return setCamera(e instanceof DOMException && e.name === "NotAllowedError" ? "permission_denied" : "unavailable");
+      }
+      if (stop || !video.current) return;
+      video.current.srcObject = stream;
+      await video.current.play().catch(() => undefined);
+      const detector = await reader().catch(() => undefined);
+      if (stop) return;
+      if (!detector) return setCamera("unsupported");
+      setCamera("scanning");
+      const look = async () => {
+        if (stop || !video.current) return;
+        const codes = await detector.detect(video.current).catch(() => []);
+        if (codes[0]?.rawValue) return send(codes[0].rawValue);
+        timer = setTimeout(look, LOOK_EVERY_MS);
+      };
+      look();
+    };
+    start();
+    return () => {
+      stop = true;
+      clearTimeout(timer);
+      stream?.getTracks().forEach((t) => t.stop());
+    };
+  }, [employee, send]);
+
+  if (!employee) return null;
   return (
     <div className="mx-auto min-h-dvh max-w-md">
       <ScanScreen
-        nextAction={s.status === "off_duty" ? "clock_in" : "clock_out"}
+        nextAction={clock?.status === "off_duty" || !clock ? "clock_in" : "clock_out"}
         camera={camera}
-        preview={camera === "scanning" ? (
-          <div className="absolute inset-0 z-10 flex items-end justify-center pb-4">
-            <button type="button" className="btn btn-sm border-white/30 bg-white/15 text-neutral-content" onClick={fake}>
-              จำลองการสแกน QR
-            </button>
-          </div>
-        ) : undefined}
+        preview={
+          <>
+            <video ref={video} muted playsInline className="absolute inset-0 size-full object-cover" />
+            {devScanning && camera !== "sending" && camera !== "starting" && (
+              // Development only: uses the QR that /station shows in another tab of this browser.
+              <div className="absolute inset-0 z-10 flex items-end justify-center pb-4">
+                <button
+                  type="button"
+                  className="btn btn-sm border-white/30 bg-white/15 text-neutral-content"
+                  onClick={() => {
+                    const token = localStorage.getItem(DEV_QR_KEY);
+                    if (token) send(token);
+                    else alert("เปิด /station ในแท็บอื่นของเบราว์เซอร์นี้ก่อน");
+                  }}
+                >
+                  ใช้ QR จาก /station (dev)
+                </button>
+              </div>
+            )}
+          </>
+        }
       />
     </div>
   );

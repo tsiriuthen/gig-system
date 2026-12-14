@@ -1,29 +1,11 @@
-"use client";
+import { Suspense } from "react";
+import { ActivatePage } from "./ActivatePage";
 
-import { useState } from "react";
-import { ActivateScreen, type ActivateStatus } from "@/features/auth/ActivateScreen";
-import { EMPLOYEE } from "@/features/demo/sample";
-import { update } from "@/features/demo/store";
-
-// Demo of the set-PIN link HR sends (/activate). Setting a PIN signs the person in.
-export default function ActivatePage() {
-  const [status, setStatus] = useState<ActivateStatus>("ready");
-  const [submitting, setSubmitting] = useState(false);
+// The token comes from the link in the email, read inside Suspense.
+export default function Page() {
   return (
-    <div className="mx-auto min-h-dvh max-w-md">
-      <ActivateScreen
-        status={status}
-        employee={EMPLOYEE}
-        submitting={submitting}
-        onSubmit={() => {
-          setSubmitting(true);
-          setTimeout(() => {
-            setSubmitting(false);
-            update({ signedIn: true });
-            setStatus("success");
-          }, 600);
-        }}
-      />
-    </div>
+    <Suspense fallback={null}>
+      <ActivatePage />
+    </Suspense>
   );
 }

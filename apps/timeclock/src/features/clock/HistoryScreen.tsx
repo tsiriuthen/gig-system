@@ -36,7 +36,9 @@ const statusBadge: Record<EntryStatus, { tone: StatusTone; label: string; dot?: 
 };
 
 function placeLabel(day: HistoryDay) {
-  if (day.segments.length > 1) return `${day.segments.length} สถานที่`;
+  // Clocking in twice at one site is still one place.
+  const places = new Set(day.segments.map((x) => x.siteName)).size;
+  if (places > 1) return `${places} สถานที่`;
   const s = day.segments[0];
   return s?.offsite ? `นอกสถานที่ · ${s.siteName}` : s?.siteName ?? "";
 }

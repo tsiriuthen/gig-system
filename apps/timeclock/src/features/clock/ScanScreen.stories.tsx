@@ -34,3 +34,6 @@ export const PermissionDenied: Story = { args: { camera: "permission_denied" } }
 
 /** ไม่มีกล้องหรือกล้องถูกแอปอื่นใช้อยู่ */
 export const CameraUnavailable: Story = { args: { camera: "unavailable" } };
+
+/** เบราว์เซอร์ไม่มีตัวอ่าน QR (เช่น Safari บน iPhone) */
+export const Unsupported: Story = { args: { camera: "unsupported" } };

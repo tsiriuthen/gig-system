@@ -5,4 +5,13 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     path("api/", include("core.urls")),
     path("api/recruit/", include("recruitment.urls")),
+    path("api/backoffice/auth/", include("accounts.urls")),
+    path("api/backoffice/applications/", include("recruitment.backoffice_urls")),
+    path("api/backoffice/", include("employees.urls")),
+    path("api/timeclock/auth/", include("employees.timeclock_urls")),
+    path("api/backoffice/stations/", include("stations.backoffice_urls")),
+    path("api/timeclock/station/", include("stations.device_urls")),
+    path("api/timeclock/station/", include("attendance.station_urls")),
+    path("api/timeclock/clock/", include("attendance.urls")),
+    path("api/backoffice/offsite/", include("attendance.backoffice_urls")),
 ]

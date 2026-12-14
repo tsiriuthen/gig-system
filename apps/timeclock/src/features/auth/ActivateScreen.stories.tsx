@@ -14,7 +14,7 @@ const meta = {
     onSubmit: fn(),
   },
   argTypes: {
-    status: { control: "inline-radio", options: ["ready", "success", "expired", "used"] },
+    status: { control: "inline-radio", options: ["ready", "success", "expired", "used", "invalid"] },
   },
 } satisfies Meta<typeof ActivateScreen>;
 
@@ -49,6 +49,11 @@ export const NetworkError: Story = {
   args: { defaultPin: "482913", defaultConfirm: "482913", networkError: true },
 };
 
+/** API ไม่รับ PIN นี้ (ตรวจซ้ำที่ API เผื่อหน้าเว็บตรวจไม่ครบ) */
+export const PinRejected: Story = {
+  args: { defaultPin: "482913", defaultConfirm: "482913", pinError: "PIN ง่ายเกินไป ห้ามใช้ตัวเลขซ้ำกันทั้งหมดหรือเรียงกัน" },
+};
+
 /** ตั้ง PIN สำเร็จ และเข้าสู่ระบบให้แล้ว */
 export const Success: Story = {
   args: { status: "success" },
@@ -62,4 +67,9 @@ export const LinkExpired: Story = {
 /** ลิงก์ถูกใช้ไปแล้ว */
 export const LinkUsed: Story = {
   args: { status: "used" },
+};
+
+/** ไม่มีลิงก์นี้ หรือ HR ส่งลิงก์ใหม่มาแทนแล้ว */
+export const LinkInvalid: Story = {
+  args: { status: "invalid" },
 };

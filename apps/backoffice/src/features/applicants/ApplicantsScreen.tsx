@@ -1,18 +1,20 @@
 "use client";
 
 import type { SiteRate } from "../settings/types";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback } from "react";
 import { AppShell, type Site, type SiteSelection } from "../shell/AppShell";
 import { RefreshIcon, SearchIcon } from "../shell/icons";
 import type { NavKey, Role } from "../shell/nav";
-import { PAGE_SIZES, Pagination } from "../shell/Pagination";
+import { Pagination } from "../shell/Pagination";
 import { thaiShortDate } from "../dashboard/thaiDate";
 import type { PanelMode } from "./ActionPanel";
 import { ApplicantDrawer } from "./ApplicantDrawer";
-import { actionMessage, applicantBadge, applyAction, visibleTo, type ApplicantAction } from "./actions";
-import { APPLICANT_STATUS, DAY_LABELS, TIME_SLOT_LABELS, daysBetween, waitLabel, type Applicant, type ApplicantStatus, type Position } from "./types";
+import type { ApplicantAction, Notice } from "./actions";
+import type { ApplicantQuery, ApplicantTab } from "./api";
+import { NoticeToast } from "./Notice";
+import { APPLICANT_STATUS, DAY_LABELS, TIME_SLOT_LABELS, daysBetween, waitLabel, type Applicant, type Position } from "./types";
 
-export type ApplicantTab = ApplicantStatus | "all";
+export type { ApplicantQuery, ApplicantTab };
 
 const TABS: Record<"hire" | "approve", ApplicantTab[]> = {
   hire: ["reviewing", "awaiting_approval", "hired", "rejected", "all"],
@@ -21,6 +23,9 @@ const TABS: Record<"hire" | "approve", ApplicantTab[]> = {
 const tabLabel = (t: ApplicantTab) => (t === "all" ? "ทั้งหมด" : APPLICANT_STATUS[t].label);
 const isWaiting = (t: ApplicantTab) => t === "reviewing" || t === "awaiting_approval";
 
+/** The first tab for a role: HR's pile, or the manager's (applicants.md). */
+export const firstTab = (role: Role): ApplicantTab => TABS[role === "manager" ? "approve" : "hire"][0];
+
 export interface ApplicantsScreenProps {
   role: Role;
   userName: string;
@@ -28,21 +33,29 @@ export interface ApplicantsScreenProps {
   sites: Site[];
   siteId: SiteSelection;
   today: string;
-  applicants: Applicant[];
+  /** This page of the tab, already searched, filtered and sorted. */
+  rows: Applicant[];
+  /** Rows in the tab with the search and filter, across every page. */
+  total: number;
+  /** Per tab, with the same search and filter. */
+  counts: Partial<Record<ApplicantTab, number>>;
+  query: ApplicantQuery;
+  onQueryChange?: (query: ApplicantQuery) => void;
   positions: Position[];
   rates: SiteRate[];
   managers: Record<string, string>;
-  /** Other menu badges; the "ใบสมัคร" badge is counted from `applicants`. */
   badges?: Partial<Record<NavKey, number>>;
   state?: "ready" | "loading" | "error";
-  initialTab?: ApplicantTab;
-  initialQuery?: string;
-  initialPage?: number;
-  /** Stories: open this application's drawer. */
-  initialOpenId?: string;
+  /** The application in the drawer, once loaded. */
+  open?: Applicant;
+  openId?: string;
+  onOpen?: (id: string | undefined) => void;
+  /** An action is being sent: the drawer's buttons wait. */
+  busy?: boolean;
+  notice?: Notice | null;
+  /** Stories: the drawer opens in this mode. */
   initialMode?: PanelMode;
   showErrors?: boolean;
-  /** Called with the action after the list is updated; the API call goes here. */
   onAction?: (id: string, action: ApplicantAction) => void;
   /** Stories: called instead of following the "ดูข้อมูลเต็ม" link. */
   onOpenFull?: (id: string) => void;
@@ -51,70 +64,24 @@ export interface ApplicantsScreenProps {
   onSignOut?: () => void;
 }
 
-function matches(a: Applicant, q: string) {
-  if (!q) return true;
-  const hay = `${a.firstName} ${a.lastName} ${a.nickname ?? ""} ${a.phone} ${a.email} ${a.no}`.toLowerCase();
-  return q.toLowerCase().split(/\s+/).every((w) => hay.includes(w));
-}
-
-/** Oldest first while it is waiting on someone; newest first once decided (applicants.md). */
-function sortFor(tab: ApplicantTab) {
-  return (a: Applicant, b: Applicant) => (isWaiting(tab) ? a.since.localeCompare(b.since) : b.since.localeCompare(a.since));
-}
-
 export function ApplicantsScreen({
-  role, userName, sites, siteId, today, applicants, positions, rates, managers, badges = {}, state = "ready",
-  initialTab, initialQuery = "", initialPage = 1, initialOpenId, initialMode, showErrors,
+  role, userName, sites, siteId, today, rows, total, counts, query, onQueryChange, positions, rates, managers, badges = {},
+  state = "ready", open, openId, onOpen, busy = false, notice, initialMode, showErrors,
   onAction, onOpenFull, onSiteChange, onRetry, onSignOut,
 }: ApplicantsScreenProps) {
   const tabs = TABS[role === "manager" ? "approve" : "hire"];
-  const [list, setList] = useState(applicants);
-  const [tab, setTab] = useState<ApplicantTab>(initialTab ?? tabs[0]);
-  const [query, setQuery] = useState(initialQuery);
-  const [preferred, setPreferred] = useState("all");
-  const [page, setPage] = useState(initialPage);
-  const [pageSize, setPageSize] = useState(PAGE_SIZES[0]);
-  const [openId, setOpenId] = useState(initialOpenId);
-  const [toast, setToast] = useState("");
+  const { tab, q: searchText, preferred, page, pageSize } = query;
+  const change = (patch: Partial<ApplicantQuery>) => onQueryChange?.({ ...query, page: 1, ...patch });
 
-  useEffect(() => {
-    if (!toast) return;
-    const t = setTimeout(() => setToast(""), 4000);
-    return () => clearTimeout(t);
-  }, [toast]);
-
-  const visible = useMemo(() => {
-    const mine = visibleTo(role, sites.map((s) => s.id), list);
-    if (siteId === "all") return mine;
-    return mine.filter((a) => (a.employment ? a.employment.siteId === siteId : a.preferredSites.includes(siteId)));
-  }, [role, sites, list, siteId]);
-
-  const inTab = (t: ApplicantTab) => visible.filter((a) => t === "all" || a.status === t);
-  const rows = useMemo(
-    () => visible
-      .filter((a) => (tab === "all" || a.status === tab) && (preferred === "all" || a.preferredSites.includes(preferred)) && matches(a, query.trim()))
-      .sort(sortFor(tab)),
-    [visible, tab, preferred, query],
-  );
-  const pages = Math.max(1, Math.ceil(rows.length / pageSize));
+  const pages = Math.max(1, Math.ceil(total / pageSize));
   const current = Math.min(page, pages);
   const from = (current - 1) * pageSize;
-  const shown = rows.slice(from, from + pageSize);
-  const filtered = query.trim() !== "" || preferred !== "all";
-  const reset = () => { setQuery(""); setPreferred("all"); setPage(1); };
+  const filtered = searchText.trim() !== "" || preferred !== "all";
+  const reset = () => change({ q: "", preferred: "all" });
 
   const siteName = (id: string) => sites.find((s) => s.id === id)?.name ?? id;
-  // Closes by itself once the application leaves what this user may see, e.g. a manager sends it back to HR.
-  const open = visible.find((a) => a.id === openId);
-  const close = useCallback(() => setOpenId(undefined), []);
-
-  const run = (id: string, action: ApplicantAction) => {
-    const ap = list.find((a) => a.id === id);
-    if (!ap) return;
-    setList((l) => l.map((a) => (a.id === id ? applyAction(a, action, userName, today, sites, positions) : a)));
-    setToast(actionMessage(action, ap, managers));
-    onAction?.(id, action);
-  };
+  const close = useCallback(() => onOpen?.(undefined), [onOpen]);
+  const run = (id: string, action: ApplicantAction) => onAction?.(id, action);
 
   const showSentTo = tab !== "reviewing";
   const ctx = { role, sites, positions, rates, managers, today };
@@ -128,7 +95,7 @@ export function ApplicantsScreen({
         siteId={siteId}
         current="applicants"
         title="ใบสมัคร"
-        badges={{ ...badges, applicants: applicantBadge(role, visibleTo(role, sites.map((s) => s.id), list)) }}
+        badges={badges}
         onSiteChange={onSiteChange}
         onSignOut={onSignOut}
       >
@@ -156,13 +123,13 @@ export function ApplicantsScreen({
                   type="search"
                   aria-label="ค้นหาชื่อ เบอร์โทร อีเมล หรือเลขที่ใบสมัคร"
                   placeholder="ค้นหาชื่อ เบอร์โทร อีเมล เลขที่ใบสมัคร"
-                  value={query}
-                  onChange={(e) => { setQuery(e.target.value); setPage(1); }}
+                  value={searchText}
+                  onChange={(e) => change({ q: e.target.value })}
                 />
               </label>
               <label className="select select-sm w-60">
                 <span className="label">สะดวกที่</span>
-                <select aria-label="สถานที่ที่ผู้สมัครสะดวก" value={preferred} onChange={(e) => { setPreferred(e.target.value); setPage(1); }}>
+                <select aria-label="สถานที่ที่ผู้สมัครสะดวก" value={preferred} onChange={(e) => change({ preferred: e.target.value })}>
                   <option value="all">ทุกสถานที่</option>
                   {sites.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
                 </select>
@@ -171,7 +138,7 @@ export function ApplicantsScreen({
 
             <div role="tablist" aria-label="สถานะใบสมัคร" className="flex gap-1 border-b border-base-300 px-3 pt-2">
               {tabs.map((t) => {
-                const n = inTab(t).length;
+                const n = counts[t] ?? 0;
                 const on = t === tab;
                 return (
                   <button
@@ -180,7 +147,7 @@ export function ApplicantsScreen({
                     role="tab"
                     aria-selected={on}
                     className={`-mb-px flex items-center gap-2 border-b-2 px-3 py-2.5 text-sm ${on ? "border-primary font-semibold text-primary" : "border-transparent text-muted hover:text-base-content"}`}
-                    onClick={() => { setTab(t); setPage(1); }}
+                    onClick={() => change({ tab: t })}
                   >
                     {tabLabel(t)}
                     <span className={`badge badge-sm tabular-nums ${on ? "badge-primary" : "badge-ghost"}`}>{n}</span>
@@ -189,7 +156,7 @@ export function ApplicantsScreen({
               })}
             </div>
 
-            {rows.length === 0 ? (
+            {total === 0 ? (
               <div className="px-5 py-14 text-center text-sm text-muted">
                 {filtered ? (
                   <>
@@ -223,17 +190,17 @@ export function ApplicantsScreen({
                   </tr>
                 </thead>
                 <tbody>
-                  {shown.map((a) => {
+                  {rows.map((a) => {
                     const wait = daysBetween(a.since, today);
                     return (
                       <tr
                         key={a.id}
                         className={`cursor-pointer border-base-300 hover:bg-base-200 ${a.id === openId ? "bg-primary/5" : ""}`}
-                        onClick={() => setOpenId(a.id)}
+                        onClick={() => onOpen?.(a.id)}
                       >
                         <td className="text-xs text-muted tabular-nums">{a.no}</td>
                         <td>
-                          <button type="button" className="text-left font-medium hover:underline" onClick={(e) => { e.stopPropagation(); setOpenId(a.id); }}>
+                          <button type="button" className="text-left font-medium hover:underline" onClick={(e) => { e.stopPropagation(); onOpen?.(a.id); }}>
                             {a.firstName} {a.lastName}
                             {a.nickname && <span className="font-normal text-muted"> ({a.nickname})</span>}
                           </button>
@@ -264,49 +231,46 @@ export function ApplicantsScreen({
               </table>
             )}
 
-            {rows.length > 0 && (
+            {total > 0 && (
               <Pagination
                 from={from}
-                shown={shown.length}
-                total={rows.length}
-                all={filtered ? inTab(tab).length : undefined}
+                shown={rows.length}
+                total={total}
                 unit="ใบ"
                 page={current}
                 pages={pages}
                 pageSize={pageSize}
-                onPage={setPage}
-                onPageSize={(n) => { setPageSize(n); setPage(1); }}
+                onPage={(n) => onQueryChange?.({ ...query, page: n })}
+                onPageSize={(n) => change({ pageSize: n })}
               />
             )}
           </section>
         )}
       </AppShell>
 
-      {open && (
+      {open && open.id === openId && (
         <ApplicantDrawer
           applicant={open}
           sites={sites}
           ctx={ctx}
+          busy={busy}
           fullHref={`/applicants/${open.id}`}
           onOpenFull={onOpenFull}
           onClose={close}
-          initialMode={open.id === initialOpenId ? initialMode : undefined}
-          showErrors={open.id === initialOpenId ? showErrors : undefined}
+          initialMode={initialMode}
+          showErrors={showErrors}
           handlers={{
             onSend: (e) => run(open.id, { type: "send", employment: e }),
             onWithdraw: () => run(open.id, { type: "withdraw" }),
-            onApprove: () => run(open.id, { type: "approve", employeeCode: `EMP-0${150 + list.indexOf(open)}` }),
+            onApprove: () => run(open.id, { type: "approve", employeeCode: "" }),
             onReturn: (r) => run(open.id, { type: "return", reason: r }),
             onReject: (r) => run(open.id, { type: "reject", reason: r }),
+            onResendPin: () => run(open.id, { type: "resend_pin" }),
           }}
         />
       )}
 
-      {toast && (
-        <div className="toast toast-start absolute z-50">
-          <div role="status" className="alert alert-success text-sm shadow-lg">{toast}</div>
-        </div>
-      )}
+      <NoticeToast notice={notice} />
     </div>
   );
 }

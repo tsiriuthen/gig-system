@@ -5,7 +5,7 @@ import { FieldLabel } from "@gig/ui";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 
-export type StationSetupError = "invalid_code" | "expired_code" | "network";
+export type StationSetupError = "invalid_code" | "expired_code" | "rate_limited" | "network";
 
 export interface StationSetupScreenProps {
   /** "success" once the code was accepted and the device is tied to a site. */
@@ -29,6 +29,7 @@ function formatCode(raw: string) {
 const errorText: Record<StationSetupError, string> = {
   invalid_code: "รหัสไม่ถูกต้อง ตรวจสอบรหัสที่ได้จาก HR แล้วลองอีกครั้ง",
   expired_code: "รหัสนี้หมดอายุแล้ว (ใช้ได้ภายใน 24 ชั่วโมง) ขอรหัสใหม่จาก HR ใน backoffice",
+  rate_limited: "ลองรหัสหลายครั้งเกินไป รอสักครู่แล้วลองใหม่",
   network: "เชื่อมต่อไม่ได้ ตรวจสอบอินเทอร์เน็ตของเครื่องนี้แล้วลองใหม่",
 };
 

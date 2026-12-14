@@ -14,7 +14,9 @@ export type StationCodeError =
   | { kind: "wrong_pin"; attemptsLeft: number }
   | { kind: "locked"; minutesLeft: number }
   | { kind: "outside_hours" }
-  | { kind: "network" };
+  | { kind: "network" }
+  /** Anything else the server refused, with its message. */
+  | { kind: "refused"; detail: string };
 
 export interface StationCodeScreenProps {
   siteName: string;
@@ -58,6 +60,8 @@ const errorText = (e: StationCodeError) => {
       return "วันนี้ไม่อยู่ในกะของคุณ ถ้าคิดว่าไม่ถูกต้อง แจ้งหัวหน้างาน";
     case "network":
       return "เชื่อมต่อไม่ได้ ลองอีกครั้ง ถ้ายังไม่ได้ แจ้งหัวหน้างาน";
+    case "refused":
+      return e.detail;
   }
 };
 

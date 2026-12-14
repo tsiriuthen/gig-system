@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { FieldLabel } from "@gig/ui";
 import { AuthCard } from "./AuthCard";
@@ -82,7 +83,7 @@ export function LoginScreen({
           <div className="flex flex-col gap-2">
             <div className="flex items-baseline justify-between">
               <FieldLabel htmlFor="password" className="text-sm font-semibold">รหัสผ่าน</FieldLabel>
-              <a href={forgotHref} className="link link-primary text-sm no-underline hover:underline">ลืมรหัสผ่าน?</a>
+              <Link href={forgotHref} className="link link-primary text-sm no-underline hover:underline">ลืมรหัสผ่าน?</Link>
             </div>
             <PasswordInput
               id="password"

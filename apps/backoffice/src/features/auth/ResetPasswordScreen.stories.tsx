@@ -37,3 +37,8 @@ export const LinkExpired: Story = { args: { state: "link_expired" } };
 
 /** ตั้งรหัสผ่านสำเร็จ */
 export const Done: Story = { args: { state: "done" } };
+
+/** API ไม่รับรหัสผ่าน (เงื่อนไขที่หน้าเว็บไม่ได้ตรวจ) */
+export const ServerRejected: Story = {
+  args: { defaultPassword: "abcdefghij1", defaultConfirm: "abcdefghij1", error: "รหัสผ่านต้องอย่างน้อย 10 ตัวอักษร" },
+};

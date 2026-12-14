@@ -109,3 +109,12 @@ export const ExtendInactivePosition: Story = {
     showErrors: true,
   },
 };
+
+/** กำลังโหลดข้อมูลพนักงานจาก API */
+export const Loading: Story = { args: { state: "loading", employee: undefined } };
+
+/** โหลดไม่ได้ */
+export const LoadError: Story = { args: { state: "error", employee: undefined } };
+
+/** API ไม่รับคำสั่ง หรือเชื่อมต่อไม่ได้: ไม่มีอะไรเปลี่ยน */
+export const ActionFailed: Story = { args: { initialError: "ข้อมูลพนักงานเปลี่ยนไปแล้ว โหลดใหม่แล้วลองอีกครั้ง" } };

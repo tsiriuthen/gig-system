@@ -1,7 +1,7 @@
 from datetime import date
 
 import pytest
-from recruitment.models import Application
+from recruitment.models import Application, Site
 from recruitment.validators import is_thai_id
 from recruitment.views import ApplicationThrottle
 
@@ -30,7 +30,7 @@ def test_creates_an_application_with_a_running_number(client, payload, today):
     assert res.json() == {"application_no": "RC-2569-00001"}
 
     app = Application.objects.get()
-    assert app.status == "pending"
+    assert app.status == "reviewing"
     assert app.subdistrict_id == "100701"
     assert sorted(app.sites.values_list("code", flat=True)) == ["ari", "siam"]
     assert app.days == ["fri", "sat", "sun"]
@@ -69,9 +69,14 @@ def test_same_phone_can_apply_again_after_rejection(client, payload, today):
     assert res.status_code == 201
 
 
-def test_hired_phone_is_told_to_sign_in_instead(client, payload, today):
-    post(client, payload)
-    Application.objects.update(status="hired")
+def test_employee_phone_is_told_to_sign_in_instead(client, payload, today, staff):
+    from employees.models import Employee, Position
+
+    Employee.objects.create(
+        code="EMP-9999", first_name="มาลี", last_name="สุขใจ", phone=payload["phone"], email=payload["email"],
+        site=Site.objects.get(code="siam"), position=Position.objects.get(code="server"),
+        start_date=date(2026, 12, 15),
+    )
     res = post(client, payload)
     assert res.status_code == 409
     assert res.json()["code"] == "already_employee"

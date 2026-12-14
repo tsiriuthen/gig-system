@@ -15,7 +15,9 @@ export type ActivateStatus =
   /** Link passed its expiry time. */
   | "expired"
   /** Link was already used once. */
-  | "used";
+  | "used"
+  /** Unknown link, or HR sent a newer one that replaced it. */
+  | "invalid";
 
 export interface ActivateScreenProps {
   status: ActivateStatus;
@@ -25,6 +27,8 @@ export interface ActivateScreenProps {
   defaultConfirm?: string;
   submitting?: boolean;
   networkError?: boolean;
+  /** The API turned the PIN down, e.g. a rule this page does not check. */
+  pinError?: string;
   onSubmit?: (pin: string) => void;
 }
 
@@ -37,22 +41,20 @@ export function ActivateScreen({
   defaultConfirm = "",
   submitting = false,
   networkError = false,
+  pinError,
   onSubmit,
 }: ActivateScreenProps) {
   const [pin, setPin] = useState(defaultPin);
   const [confirm, setConfirm] = useState(defaultConfirm);
 
-  if (status === "expired" || status === "used") {
-    const expired = status === "expired";
+  if (status === "expired" || status === "used" || status === "invalid") {
+    const text = {
+      expired: ["ลิงก์หมดอายุแล้ว", "ลิงก์ตั้ง PIN ใช้ได้ภายใน 72 ชั่วโมง ติดต่อ HR เพื่อขอลิงก์ใหม่"],
+      used: ["ลิงก์นี้ถูกใช้ไปแล้ว", "ถ้าตั้ง PIN ไว้แล้ว เข้าสู่ระบบด้วยเบอร์โทรและ PIN ได้เลย ถ้าลืม PIN ให้ติดต่อ HR เพื่อขอลิงก์ใหม่"],
+      invalid: ["ลิงก์นี้ใช้ไม่ได้", "ถ้า HR ส่งลิงก์ใหม่มาแล้ว ให้ใช้ลิงก์ในอีเมลล่าสุด หรือติดต่อ HR เพื่อขอลิงก์ใหม่"],
+    }[status];
     return (
-      <AuthLayout
-        title={expired ? "ลิงก์หมดอายุแล้ว" : "ลิงก์นี้ถูกใช้ไปแล้ว"}
-        description={
-          expired
-            ? "ลิงก์ตั้ง PIN ใช้ได้ภายใน 72 ชั่วโมง ติดต่อ HR เพื่อขอลิงก์ใหม่"
-            : "ถ้าตั้ง PIN ไว้แล้ว เข้าสู่ระบบด้วยเบอร์โทรและ PIN ได้เลย ถ้าลืม PIN ให้ติดต่อ HR เพื่อขอลิงก์ใหม่"
-        }
-      >
+      <AuthLayout title={text[0]} description={text[1]}>
         <Link href="/login" className="btn btn-primary h-14 text-[17px]">
           ไปหน้าเข้าสู่ระบบ
         </Link>
@@ -94,6 +96,7 @@ export function ActivateScreen({
     >
       <form className="flex flex-col gap-5" onSubmit={handleSubmit} noValidate>
         {networkError && <FormAlert>เชื่อมต่อไม่ได้ ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่</FormAlert>}
+        {pinError && <FormAlert>{pinError}</FormAlert>}
 
         <fieldset disabled={submitting} className="flex flex-col gap-5">
           <div className="flex flex-col gap-2">

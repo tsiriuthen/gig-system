@@ -50,3 +50,11 @@ export const StationRevoked: Story = { args: { result: { kind: "station_revoked"
 
 /** มือถือไม่มีเน็ต */
 export const NetworkError: Story = { args: { result: { kind: "network" } } };
+
+/** พนักงานประจำเข้างานวันที่ไม่มีกะ: บันทึกแล้ว รออนุมัติ */
+export const ClockedInNoShift: Story = {
+  args: { result: { kind: "success", action: "clock_in", time: "10:04", date: "เสาร์ 6 ธ.ค. 2569", siteName: "สาขาสยาม", noShift: true } },
+};
+
+/** Server ไม่รับด้วยเหตุผลอื่น เช่น บัญชีถูกพักงาน หรือ QR ไม่ใช่ของ Station */
+export const Refused: Story = { args: { result: { kind: "refused", detail: "บัญชีนี้ลงเวลาไม่ได้ ติดต่อ HR" } } };

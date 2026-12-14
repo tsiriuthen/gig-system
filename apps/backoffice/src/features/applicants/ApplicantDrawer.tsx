@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef } from "react";
 import type { Site } from "../shell/AppShell";
 import { ExpandIcon, XIcon } from "../shell/icons";
@@ -10,12 +11,14 @@ import { APPLICANT_STATUS, daysBetween, waitLabel, type Applicant } from "./type
 
 /** Slides in from the right over the list. "ดูข้อมูลเต็ม" opens the full page. */
 export function ApplicantDrawer({
-  applicant: ap, sites, ctx, handlers, fullHref, onOpenFull, onClose, initialMode, showErrors,
+  applicant: ap, sites, ctx, handlers, busy = false, fullHref, onOpenFull, onClose, initialMode, showErrors,
 }: {
   applicant: Applicant;
   sites: Site[];
   ctx: ActionContext;
   handlers: ActionHandlers;
+  /** An action is being sent: its buttons wait. */
+  busy?: boolean;
   fullHref: string;
   /** Stories: called instead of following the link. */
   onOpenFull?: (id: string) => void;
@@ -59,14 +62,14 @@ export function ApplicantDrawer({
             </p>
           </div>
           <div className="ml-auto flex shrink-0 items-center gap-1">
-            <a
+            <Link
               href={fullHref}
               className="btn btn-ghost btn-sm gap-1.5 text-primary"
               onClick={onOpenFull ? (e) => { e.preventDefault(); onOpenFull(ap.id); } : undefined}
             >
               <ExpandIcon className="size-4" />
               ดูข้อมูลเต็ม
-            </a>
+            </Link>
             <button type="button" className="btn btn-ghost btn-sm btn-square" aria-label="ปิด" onClick={onClose}>
               <XIcon className="size-5" />
             </button>
@@ -77,9 +80,9 @@ export function ApplicantDrawer({
           <div className="px-6 py-5">
             <ApplicantInfo applicant={ap} sites={sites} today={ctx.today} compact />
           </div>
-          <div className="border-t border-base-300 bg-base-200/50 px-6 py-5">
+          <fieldset disabled={busy} aria-busy={busy} className="border-t border-base-300 bg-base-200/50 px-6 py-5">
             <ActionPanel key={`${ap.id}-${ap.status}`} applicant={ap} ctx={ctx} handlers={handlers} initialMode={initialMode} showErrors={showErrors} />
-          </div>
+          </fieldset>
         </div>
       </div>
     </div>

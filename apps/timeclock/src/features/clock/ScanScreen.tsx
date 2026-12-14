@@ -12,7 +12,9 @@ export type CameraState =
   | "sending"
   | "permission_denied"
   /** No camera on this device, or it is in use by another app. */
-  | "unavailable";
+  | "unavailable"
+  /** The QR reader could not load (both BarcodeDetector and the jsQR fallback failed). */
+  | "unsupported";
 
 export interface ScanScreenProps {
   /** What this scan will record, worked out from the employee's current status. */
@@ -25,7 +27,7 @@ export interface ScanScreenProps {
 const actionText = { clock_in: "เข้างาน", clock_out: "ออกงาน" } as const;
 
 export function ScanScreen({ nextAction, camera, preview }: ScanScreenProps) {
-  const blocked = camera === "permission_denied" || camera === "unavailable";
+  const blocked = camera === "permission_denied" || camera === "unavailable" || camera === "unsupported";
 
   return (
     <div className="flex min-h-full flex-col bg-neutral text-neutral-content">
@@ -48,6 +50,11 @@ export function ScanScreen({ nextAction, camera, preview }: ScanScreenProps) {
                   <p className="text-sm leading-relaxed text-neutral-content/80">
                     เปิดสิทธิ์กล้องให้เว็บนี้ในการตั้งค่าเบราว์เซอร์ แล้วกลับมาที่หน้านี้อีกครั้ง
                   </p>
+                </>
+              ) : camera === "unsupported" ? (
+                <>
+                  <p className="font-semibold">เบราว์เซอร์นี้อ่าน QR ไม่ได้</p>
+                  <p className="text-sm leading-relaxed text-neutral-content/80">เปิดหน้านี้ด้วย Chrome แล้วลองใหม่</p>
                 </>
               ) : (
                 <>

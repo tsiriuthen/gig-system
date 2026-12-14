@@ -69,3 +69,6 @@ export const Empty: Story = { args: { requests: [] } };
 export const Loading: Story = { args: { state: "loading" } };
 
 export const LoadError: Story = { args: { state: "error" } };
+
+/** API ไม่รับ เช่น ผู้บริหารคนอื่นตัดสินไปก่อนแล้ว */
+export const DecideFailed: Story = { args: { initialError: "คำขอนี้ถูกตัดสินไปแล้ว โหลดใหม่เพื่อดูผล" } };

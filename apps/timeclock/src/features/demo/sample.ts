@@ -1,23 +1,7 @@
 import type { HistoryDay } from "../clock/HistoryScreen";
 import type { StationFeedItem } from "../station/StationScreen";
 
-// Sample data shared by the stories and the demo pages until the API is wired up.
-
-export const EMPLOYEE = { name: "สมชาย ใจดี", code: "EMP-0142", maskedPhone: "081-xxx-5678" };
-
-export const SHIFT = { siteName: "สาขาสยาม", start: "09:00", end: "18:00", earliestClockIn: "08:30" };
-
-/** Minutes after the shift start that count as late (R2-Q4). */
-export const LATE_AFTER = 15;
-
-export const TOTALS = { week: "32.5 ชม.", month: "41.0 ชม." };
-
-export const SITES = [
-  { id: "siam", name: "สาขาสยาม" },
-  { id: "ari", name: "สาขาอารีย์" },
-];
-
-export const SAMPLE_LOCATION = { state: "located" as const, lat: 13.7462, lng: 100.5347, accuracy: 12 };
+// Sample data for the stories.
 
 export const HISTORY_MONTHS = [
   { value: "2026-12", label: "ธันวาคม 2569" },
@@ -42,8 +26,6 @@ export const HISTORY_DAYS: HistoryDay[] = [
   { id: "6", date: "พฤ. 27 พ.ย.", status: "edited", segments: [{ siteName: "สาขาสยาม", in: "09:00", out: "18:00" }], breakMinutes: 60, hours: "8.0 ชม.", note: "ผู้บริหารแก้เวลาออกจาก 21:00 เป็น 18:00" },
 ];
 
-export const STATION = { siteName: "สาขาสยาม", stationName: "เครื่องหน้าร้าน" };
-
 export const STATION_FEED: StationFeedItem[] = [
   { id: "1", name: "สมชาย ใจดี", action: "clock_in", time: "08:52" },
   { id: "2", name: "มาลี แสงทอง", action: "clock_in", time: "08:47" },
@@ -52,10 +34,3 @@ export const STATION_FEED: StationFeedItem[] = [
   { id: "5", name: "ธนพล วงศ์ใหญ่", action: "clock_out", time: "08:31" },
   { id: "6", name: "กมลา ทองดี", action: "clock_in", time: "08:29" },
 ];
-
-/** People who can use the station keypad, by the last 4 digits of their employee code. */
-export const KEYPAD_PEOPLE: Record<string, { name: string; code: string }> = {
-  "0142": { name: "สมชาย ใจดี", code: "EMP-0142" },
-  "0157": { name: "มาลี แสงทอง", code: "EMP-0157" },
-  "0163": { name: "วิทยา ศรีสุข", code: "EMP-0163" },
-};

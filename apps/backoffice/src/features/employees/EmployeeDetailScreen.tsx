@@ -1,11 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import type { SiteRate } from "../settings/types";
 import { useEffect, useState } from "react";
 import { AppShell, type Site, type SiteSelection } from "../shell/AppShell";
-import { ChevronLeftIcon } from "../shell/icons";
+import { ChevronLeftIcon, RefreshIcon } from "../shell/icons";
 import type { NavKey, Role } from "../shell/nav";
 import type { Position } from "../applicants/types";
+import { useApiAction } from "../shell/useApiAction";
 import { applyEmployeeAction, employeeMessage, type EmployeeAction } from "./actions";
 import { EmployeeActionPanel, type EmployeeConfirm, type EmployeePanelMode } from "./EmployeeActionPanel";
 import { LeaveSection, type NewLeave } from "./LeaveSection";
@@ -25,6 +27,7 @@ export interface EmployeeDetailScreenProps {
   rates: SiteRate[];
   managers: Record<string, string>;
   badges?: Partial<Record<NavKey, number>>;
+  state?: "ready" | "loading" | "error";
   listHref?: string;
   initialMode?: EmployeePanelMode;
   initialConfirm?: EmployeeConfirm;
@@ -33,7 +36,11 @@ export interface EmployeeDetailScreenProps {
   initialLeaveDraft?: Partial<NewLeave>;
   initialCancelLeaveId?: string;
   showErrors?: boolean;
-  onAction?: (code: string, action: EmployeeAction) => void;
+  /** An error from the last action, shown as a toast (stories). */
+  initialError?: string;
+  /** Like EmployeesScreen: a promise means the API does it and resolves with the employee. */
+  onAction?: (code: string, action: EmployeeAction) => void | Promise<Employee>;
+  onRetry?: () => void;
   /** Stories: called instead of following the back link. */
   onBack?: () => void;
   onSiteChange?: (siteId: SiteSelection) => void;
@@ -42,10 +49,17 @@ export interface EmployeeDetailScreenProps {
 
 /** One employee on its own page (layout A): details on the left, what to do next on the right. */
 export function EmployeeDetailScreen({
-  role, userName, sites, siteId, today, employee, positions, rates, managers, badges = {}, listHref = "/employees",
-  initialMode, initialConfirm, initialEditingShift, initialAddingLeave, initialLeaveDraft, initialCancelLeaveId, showErrors, onAction, onBack, onSiteChange, onSignOut,
+  role, userName, sites, siteId, today, employee, positions, rates, managers, badges = {}, state = "ready", listHref = "/employees",
+  initialMode, initialConfirm, initialEditingShift, initialAddingLeave, initialLeaveDraft, initialCancelLeaveId, showErrors, initialError, onAction, onRetry, onBack, onSiteChange, onSignOut,
 }: EmployeeDetailScreenProps) {
   const [e, setE] = useState(employee);
+  // The page loads the employee after the first render.
+  const [given, setGiven] = useState(employee);
+  if (given !== employee) {
+    setGiven(employee);
+    setE(employee);
+  }
+  const { busy, failure, track } = useApiAction(initialError);
   const [toast, setToast] = useState("");
   const [preset, setPreset] = useState(true);
   const manage = role === "hr" || role === "admin";
@@ -58,25 +72,32 @@ export function EmployeeDetailScreen({
     return () => clearTimeout(t);
   }, [toast]);
 
-  const run = (action: EmployeeAction) => {
+  const run = async (action: EmployeeAction) => {
     if (!e) return;
-    setE(applyEmployeeAction(e, action, userName, today, { sites, positions, rates }));
-    setToast(employeeMessage(action, e, managers));
+    const message = employeeMessage(action, e, managers);
+    const pending = onAction?.(e.code, action);
+    if (pending) {
+      const next = await track(pending);
+      if (!next) return;
+      setE(next);
+    } else {
+      setE(applyEmployeeAction(e, action, userName, today, { sites, positions, rates }));
+    }
+    setToast(message);
     setPreset(false);
-    onAction?.(e.code, action);
   };
 
   const back = (
-    <a href={listHref} className="btn btn-ghost btn-sm gap-1 text-primary" onClick={onBack ? (ev) => { ev.preventDefault(); onBack(); } : undefined}>
+    <Link href={listHref} className="btn btn-ghost btn-sm gap-1 text-primary" onClick={onBack ? (ev) => { ev.preventDefault(); onBack(); } : undefined}>
       <ChevronLeftIcon className="size-4" />
       กลับไปรายชื่อพนักงาน
-    </a>
+    </Link>
   );
 
   const card = "rounded-box border border-base-300 bg-base-100 px-6 py-5";
 
   return (
-    <div className="relative h-full">
+    <div className={`relative h-full ${busy ? "pointer-events-none cursor-wait" : ""}`} aria-busy={busy}>
       <AppShell
         role={role}
         userName={userName}
@@ -89,7 +110,21 @@ export function EmployeeDetailScreen({
         onSiteChange={onSiteChange}
         onSignOut={onSignOut}
       >
-        {!e ? (
+        {state === "loading" ? (
+          <div className="grid grid-cols-[minmax(0,1fr)_26rem] gap-6" aria-busy="true">
+            <div className="skeleton h-[30rem]" />
+            <div className="skeleton h-80" />
+          </div>
+        ) : state === "error" ? (
+          <div role="alert" className="flex flex-col items-center gap-4 rounded-box border border-base-300 bg-base-100 px-6 py-16 text-center">
+            <p className="font-semibold">โหลดข้อมูลพนักงานไม่ได้</p>
+            <p className="text-sm text-muted">ตรวจสอบอินเทอร์เน็ต แล้วลองอีกครั้ง</p>
+            <button type="button" className="btn btn-primary btn-sm gap-1.5" onClick={onRetry}>
+              <RefreshIcon className="size-4" />
+              ลองอีกครั้ง
+            </button>
+          </div>
+        ) : !e ? (
           <div role="alert" className="rounded-box border border-base-300 bg-base-100 px-6 py-16 text-center">
             <p className="font-semibold">ไม่พบพนักงานนี้</p>
             <p className="mt-1 text-sm text-muted">รหัสพนักงานอาจไม่ถูกต้อง หรือไม่ได้อยู่ในสาขาของคุณ</p>
@@ -158,9 +193,13 @@ export function EmployeeDetailScreen({
         )}
       </AppShell>
 
-      {toast && (
+      {(toast || failure) && (
         <div className="toast toast-start absolute z-50">
-          <div role="status" className="alert alert-success text-sm shadow-lg">{toast}</div>
+          {failure ? (
+            <div role="alert" className="alert alert-error text-sm shadow-lg">{failure}</div>
+          ) : (
+            <div role="status" className="alert alert-success text-sm shadow-lg">{toast}</div>
+          )}
         </div>
       )}
     </div>

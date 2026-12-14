@@ -58,6 +58,7 @@ cp .env.example .env                    # works as-is for local development
 python manage.py migrate
 python manage.py load_address           # every province, district and subdistrict in Thailand
 python manage.py loaddata sample_sites  # sample sites that are hiring
+python manage.py seed_backoffice        # demo backoffice accounts, positions and hourly rates
 ```
 
 ## Run
@@ -72,16 +73,18 @@ Each command keeps running, so give each one its own terminal.
 | Backoffice | `npm run dev:backoffice` | http://localhost:3002 |
 | Storybook | `npm run storybook` | http://localhost:6006 |
 
-The npm commands run from the repo root. Recruit needs the API running: it loads sites and addresses from it and sends applications to it. It calls `http://localhost:8000`; to use another address, set `NEXT_PUBLIC_API_URL` in `apps/recruit/.env.local`.
+The npm commands run from the repo root. Recruit and backoffice need the API running: recruit loads sites and addresses from it and sends applications to it, and backoffice signs in and works on applications through it. Both call `http://localhost:8000`; to use another address, set `NEXT_PUBLIC_API_URL` in the app's `.env.local`.
 
 ## Try it
 
 - **Recruit:** fill in the 3 steps and send. You get an application number such as `RC-2569-00001`. Sending again from the same phone number shows that an application is already waiting for review.
-- **Timeclock:** sign in with any 10-digit phone number and any 6-digit PIN. PIN `000000` shows the wrong-PIN message.
-- **Timeclock station** (`/station`): register the computer with any 8-character code; a code ending in `Y` shows as wrong. On the keypad page, staff codes `0142`, `0157` and `0163` work.
-- **Backoffice:** the sign-in page lists demo accounts for each role. Click one to fill in its email; any password works.
+- **Timeclock:** needs the API. Employees come from hiring in backoffice: when a site manager approves an applicant, the API prints the set-PIN email in its console with a link to `/activate?token=…` (the email body is base64; decode it to read the link). Setting the PIN signs the employee in; after that, sign in with their phone number and PIN. Clocking in and out, breaks and history use the API. Scanning uses the browser's own QR reader where there is one (Chrome on Android) and jsQR elsewhere (Safari on iPhone); the camera needs HTTPS or localhost. While developing, the scan page has a button that uses the QR `/station` is showing in another tab of the same browser. Offsite requests go to the site's managers and HR in backoffice → คำขอนอกสถานที่.
+- **Timeclock station** (`/station`): needs the API. Make a setup code in backoffice → เครื่อง Station → เพิ่มเครื่อง (signed in as HR or admin), then enter it at `/station/setup`. The QR comes from the API, changes every 30 seconds and is drawn with the `qrcode` package. The keypad page takes the last 4 digits of an employee code and their PIN. The list under the QR shows who clocked in at this site, updated every 3 seconds.
+- **Backoffice:** needs the API and `seed_backoffice`. The sign-in page lists the demo accounts for each role; click one to fill in its email and password. Sign-in, forgot password, applicants, employees, offsite requests and stations use the API; the other pages still show sample data. Demo staff accounts use employee codes EMP-0001 to EMP-0003 and EMP-0005, so new employees skip those codes.
 
-Applications sent from recruit can be seen in Django admin at http://localhost:8000/admin/ after `python manage.py createsuperuser`. The backoffice applicant pages still show sample data.
+Open time entries that nobody clocks out of are closed 4 hours after the shift ends. The API does this whenever it reads them; in production also run `python manage.py close_overdue_entries` every 15 minutes, so backoffice sees them closed on time.
+
+Applications sent from recruit show up in the backoffice under ใบสมัคร: HR sends one to a site, that site's manager approves it, and the API creates the employee. Emails, such as the PIN link sent on approval or the forgot-password link, are printed in the API's console. Django admin is at http://localhost:8000/admin/ after `python manage.py createsuperuser`.
 
 ## Tests and checks
 

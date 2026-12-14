@@ -10,6 +10,12 @@ def clear_throttle_cache():
     cache.clear()
 
 
+@pytest.fixture(autouse=True)
+def fast_passwords(settings):
+    """The real hasher is slow on purpose; tests only need passwords to match."""
+    settings.PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
+
+
 @pytest.fixture(scope="session")
 def django_db_setup(django_db_setup, django_db_blocker):
     """Load every province, district and subdistrict once; each test's changes roll back."""
@@ -56,3 +62,49 @@ def payload(address, sites):
         "experience": "เคยเป็นพนักงานเสิร์ฟร้านกาแฟ 1 ปี",
         "consent": True,
     }
+
+
+@pytest.fixture
+def staff(sites, settings):
+    """The demo backoffice accounts, positions and hourly rates (seed_backoffice)."""
+    settings.DEBUG = True
+    call_command("seed_backoffice", verbosity=0)
+    settings.DEBUG = False
+
+
+def signed_in(client_class, email):
+    from django.contrib.auth import get_user_model
+
+    client = client_class()
+    client.force_login(get_user_model().objects.get(email=email))
+    return client
+
+
+@pytest.fixture
+def hr(staff):
+    from django.test import Client
+
+    return signed_in(Client, "wanna@example.com")
+
+
+@pytest.fixture
+def admin_user(staff):
+    from django.test import Client
+
+    return signed_in(Client, "thana@example.com")
+
+
+@pytest.fixture
+def siam_manager(staff):
+    """ปกรณ์: manages siam and ari."""
+    from django.test import Client
+
+    return signed_in(Client, "pakorn@example.com")
+
+
+@pytest.fixture
+def other_manager(staff):
+    """อรุณี: manages rangsit, nonthaburi and bangna, not siam."""
+    from django.test import Client
+
+    return signed_in(Client, "arunee@example.com")

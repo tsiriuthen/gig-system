@@ -1,25 +1,27 @@
 "use client";
 
-import { useShell } from "@/features/demo/session";
+import { refreshBadges, useShell } from "@/features/session/session";
 import { EmployeesScreen } from "@/features/employees/EmployeesScreen";
-import { EMPLOYEES } from "@/features/employees/sample";
-import { SITE_MANAGERS } from "@/features/applicants/sample";
-import { MASTER_POSITIONS, SITE_RATES } from "@/features/settings/sample";
-import { TODAY } from "@/features/sample-data";
+import { loadEmployees, runEmployeeAction, withMessage } from "@/features/employees/api";
+import { usePageData } from "@/features/employees/usePageData";
+import { bangkokDate } from "@/features/applicants/api";
 
-// Sample data until the API is wired up; the signed-in demo user comes from features/demo/session.ts.
 export default function EmployeesPage() {
   const shell = useShell("employees");
+  const { data, state, reload } = usePageData(!!shell, loadEmployees);
   if (!shell) return null;
   return (
     <div className="h-dvh">
       <EmployeesScreen
         {...shell.props}
-        today={TODAY}
-        employees={EMPLOYEES}
-        positions={MASTER_POSITIONS}
-        rates={SITE_RATES}
-        managers={SITE_MANAGERS}
+        state={state}
+        today={data?.value.today ?? bangkokDate(new Date())}
+        employees={data?.value.employees ?? []}
+        positions={data?.options.positions ?? []}
+        rates={data?.options.rates ?? []}
+        managers={data?.options.managers ?? {}}
+        onRetry={reload}
+        onAction={(code, action) => withMessage(runEmployeeAction(code, action)).finally(() => void refreshBadges())}
       />
     </div>
   );

@@ -1,22 +1,24 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { readScan } from "@/features/clock/lastScan";
 import { ScanResultScreen } from "@/features/clock/ScanResultScreen";
-import { useDemo } from "@/features/demo/store";
 
 const AUTO_RETURN = 3;
+const never = () => () => {};
 
 export default function ScanResultPage() {
-  const s = useDemo();
   const router = useRouter();
+  // sessionStorage is read in the browser only; the JSON text keeps the snapshot stable.
+  const raw = useSyncExternalStore(never, () => JSON.stringify(readScan() ?? null), () => "pending");
+  const result = raw === "pending" ? undefined : JSON.parse(raw) as ReturnType<typeof readScan> | null;
   const [left, setLeft] = useState(AUTO_RETURN);
-  const result = s?.lastScan;
   const ok = result && (result.kind === "success" || result.kind === "site_switch" || result.kind === "duplicate");
 
   useEffect(() => {
-    if (s && !result) router.replace("/");
-  }, [s, result, router]);
+    if (result === null) router.replace("/");
+  }, [result, router]);
   useEffect(() => {
     if (!ok) return;
     if (left <= 0) {

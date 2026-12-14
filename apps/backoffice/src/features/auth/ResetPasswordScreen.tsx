@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { FieldLabel } from "@gig/ui";
 import { AuthCard } from "./AuthCard";
@@ -21,13 +22,15 @@ export interface ResetPasswordScreenProps {
   defaultConfirm?: string;
   submitting?: boolean;
   networkError?: boolean;
+  /** The API turned the password down, e.g. a rule the page does not check. */
+  error?: string;
   loginHref?: string;
   forgotHref?: string;
   onSubmit?: (password: string) => void;
 }
 
 export function ResetPasswordScreen({
-  state = "form", defaultPassword = "", defaultConfirm = "", submitting = false, networkError = false,
+  state = "form", defaultPassword = "", defaultConfirm = "", submitting = false, networkError = false, error,
   loginHref = "/login", forgotHref = "/forgot-password", onSubmit,
 }: ResetPasswordScreenProps) {
   const [password, setPassword] = useState(defaultPassword);
@@ -37,7 +40,7 @@ export function ResetPasswordScreen({
     return (
       <AuthCard title="ลิงก์ใช้ไม่ได้แล้ว">
         <FormAlert tone="warning">ลิงก์นี้หมดอายุหรือถูกใช้ไปแล้ว ขอลิงก์ใหม่เพื่อตั้งรหัสผ่าน</FormAlert>
-        <a href={forgotHref} className="btn btn-primary mt-5 h-12 w-full">ขอลิงก์ใหม่</a>
+        <Link href={forgotHref} className="btn btn-primary mt-5 h-12 w-full">ขอลิงก์ใหม่</Link>
       </AuthCard>
     );
   }
@@ -46,7 +49,7 @@ export function ResetPasswordScreen({
     return (
       <AuthCard title="ตั้งรหัสผ่านใหม่แล้ว">
         <FormAlert tone="success">ใช้รหัสผ่านใหม่เข้าสู่ระบบได้เลย</FormAlert>
-        <a href={loginHref} className="btn btn-primary mt-5 h-12 w-full">ไปหน้าเข้าสู่ระบบ</a>
+        <Link href={loginHref} className="btn btn-primary mt-5 h-12 w-full">ไปหน้าเข้าสู่ระบบ</Link>
       </AuthCard>
     );
   }
@@ -61,9 +64,10 @@ export function ResetPasswordScreen({
   };
 
   return (
-    <AuthCard title="ตั้งรหัสผ่านใหม่" footer={<a href={loginHref} className="link link-primary no-underline hover:underline">กลับไปหน้าเข้าสู่ระบบ</a>}>
+    <AuthCard title="ตั้งรหัสผ่านใหม่" footer={<Link href={loginHref} className="link link-primary no-underline hover:underline">กลับไปหน้าเข้าสู่ระบบ</Link>}>
       <form className="flex flex-col gap-5" onSubmit={handleSubmit} noValidate>
         {networkError && <FormAlert>บันทึกไม่ได้ ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่</FormAlert>}
+        {error && <FormAlert>{error}</FormAlert>}
         <fieldset disabled={submitting} className="flex flex-col gap-5">
           <div className="flex flex-col gap-2">
             <FieldLabel htmlFor="new-password" className="text-sm font-semibold">รหัสผ่านใหม่</FieldLabel>

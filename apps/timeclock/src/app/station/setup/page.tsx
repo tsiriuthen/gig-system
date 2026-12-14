@@ -2,30 +2,27 @@
 
 import { useState } from "react";
 import { StationSetupScreen, type StationSetupError } from "@/features/station/StationSetupScreen";
-import { STATION } from "@/features/demo/sample";
-import { update } from "@/features/demo/store";
+import { registerDevice } from "@/features/station/device";
 
-// Demo: any 8-character code from HR registers this computer, except one ending in Y, which is shown as wrong.
+// The code comes from HR in backoffice (/stations): 8 characters, once, within 24 hours.
 export default function StationSetupPage() {
-  const [status, setStatus] = useState<"ready" | "success">("ready");
+  const [siteName, setSiteName] = useState<string>();
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<StationSetupError | null>(null);
   return (
     <div className="h-dvh">
       <StationSetupScreen
-        status={status}
-        siteName={STATION.siteName}
+        status={siteName ? "success" : "ready"}
+        siteName={siteName}
         submitting={submitting}
         error={error}
-        onSubmit={(code) => {
+        onSubmit={async (code) => {
           setSubmitting(true);
           setError(null);
-          setTimeout(() => {
-            setSubmitting(false);
-            if (code.toUpperCase().endsWith("Y")) return setError("invalid_code");
-            update({ station: STATION });
-            setStatus("success");
-          }, 700);
+          const r = await registerDevice(code);
+          setSubmitting(false);
+          if (typeof r === "string") setError(r);
+          else setSiteName(r.site.name);
         }}
       />
     </div>

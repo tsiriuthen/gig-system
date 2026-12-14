@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { KeypadIcon, WifiOffIcon } from "../clock/icons";
-import { QrPattern } from "./QrPattern";
+import { QrCode } from "./QrCode";
 
 export type StationAction = "clock_in" | "clock_out" | "break_start" | "break_end";
 
@@ -108,7 +108,7 @@ export function StationScreen({ siteName, stationName, now, qr, connection, feed
           {online ? (
             <>
               <div className="rounded-3xl border border-base-300 p-4">
-                <QrPattern token={qr.token} className="size-72" />
+                <QrCode token={qr.token} className="size-72" />
               </div>
               <p className="text-2xl font-semibold">สแกน QR ด้วยมือถือเพื่อลงเวลา</p>
               <div className="flex w-76 flex-col gap-2">

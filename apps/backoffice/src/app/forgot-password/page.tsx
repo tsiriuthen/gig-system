@@ -1,19 +1,30 @@
 "use client";
 
 import { useState } from "react";
+import { post } from "@/features/api/client";
 import { ForgotPasswordScreen } from "@/features/auth/ForgotPasswordScreen";
 
-// Demo: no email is sent; the page shows the "sent" state.
 export default function ForgotPasswordPage() {
   const [submitting, setSubmitting] = useState(false);
   const [sent, setSent] = useState(false);
+  const [networkError, setNetworkError] = useState(false);
   return (
     <ForgotPasswordScreen
       submitting={submitting}
       sent={sent}
-      onSubmit={() => {
+      networkError={networkError}
+      onSubmit={async (email) => {
         setSubmitting(true);
-        setTimeout(() => { setSubmitting(false); setSent(true); }, 500);
+        setNetworkError(false);
+        try {
+          // The API answers the same whether or not the email has an account.
+          await post("/api/backoffice/auth/password-reset/", { email });
+          setSent(true);
+        } catch {
+          setNetworkError(true);
+        } finally {
+          setSubmitting(false);
+        }
       }}
     />
   );

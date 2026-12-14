@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { navFor, roleLabel, type NavKey, type Role } from "./nav";
 import { UserMenu } from "./UserMenu";
@@ -53,7 +54,7 @@ export function AppShell({
               const count = badges[key] ?? 0;
               return (
                 <li key={key}>
-                  <a
+                  <Link
                     href={href}
                     aria-current={active ? "page" : undefined}
                     className={`flex h-10 items-center gap-3 rounded-lg px-3 text-sm ${active ? "bg-secondary font-semibold text-secondary-content" : "text-base-content hover:bg-base-200"}`}
@@ -66,7 +67,7 @@ export function AppShell({
                         <span className="sr-only"> รายการรอดำเนินการ</span>
                       </span>
                     )}
-                  </a>
+                  </Link>
                 </li>
               );
             })}
