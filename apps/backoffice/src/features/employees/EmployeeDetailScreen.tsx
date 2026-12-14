@@ -1,0 +1,168 @@
+"use client";
+
+import type { SiteRate } from "../settings/types";
+import { useEffect, useState } from "react";
+import { AppShell, type Site, type SiteSelection } from "../shell/AppShell";
+import { ChevronLeftIcon } from "../shell/icons";
+import type { NavKey, Role } from "../shell/nav";
+import type { Position } from "../applicants/types";
+import { applyEmployeeAction, employeeMessage, type EmployeeAction } from "./actions";
+import { EmployeeActionPanel, type EmployeeConfirm, type EmployeePanelMode } from "./EmployeeActionPanel";
+import { LeaveSection, type NewLeave } from "./LeaveSection";
+import { ContactInfo, EmployeeHistory, EmploymentInfo, ShiftSection, TermsTable } from "./EmployeeInfo";
+import { StatusBadges } from "./StatusBadges";
+import { fullName, type Employee } from "./types";
+
+export interface EmployeeDetailScreenProps {
+  role: Role;
+  userName: string;
+  sites: Site[];
+  siteId: SiteSelection;
+  today: string;
+  /** Missing: the code is wrong, or a site manager opened someone from another site. */
+  employee?: Employee;
+  positions: Position[];
+  rates: SiteRate[];
+  managers: Record<string, string>;
+  badges?: Partial<Record<NavKey, number>>;
+  listHref?: string;
+  initialMode?: EmployeePanelMode;
+  initialConfirm?: EmployeeConfirm;
+  initialEditingShift?: boolean;
+  initialAddingLeave?: boolean;
+  initialLeaveDraft?: Partial<NewLeave>;
+  initialCancelLeaveId?: string;
+  showErrors?: boolean;
+  onAction?: (code: string, action: EmployeeAction) => void;
+  /** Stories: called instead of following the back link. */
+  onBack?: () => void;
+  onSiteChange?: (siteId: SiteSelection) => void;
+  onSignOut?: () => void;
+}
+
+/** One employee on its own page (layout A): details on the left, what to do next on the right. */
+export function EmployeeDetailScreen({
+  role, userName, sites, siteId, today, employee, positions, rates, managers, badges = {}, listHref = "/employees",
+  initialMode, initialConfirm, initialEditingShift, initialAddingLeave, initialLeaveDraft, initialCancelLeaveId, showErrors, onAction, onBack, onSiteChange, onSignOut,
+}: EmployeeDetailScreenProps) {
+  const [e, setE] = useState(employee);
+  const [toast, setToast] = useState("");
+  const [preset, setPreset] = useState(true);
+  const manage = role === "hr" || role === "admin";
+  // Site managers record leave for their own sites too (R10-Q5).
+  const canLeave = !!e && e.hold?.kind !== "terminated" && (manage || sites.some((s) => s.id === e.siteId));
+
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(""), 4000);
+    return () => clearTimeout(t);
+  }, [toast]);
+
+  const run = (action: EmployeeAction) => {
+    if (!e) return;
+    setE(applyEmployeeAction(e, action, userName, today, { sites, positions, rates }));
+    setToast(employeeMessage(action, e, managers));
+    setPreset(false);
+    onAction?.(e.code, action);
+  };
+
+  const back = (
+    <a href={listHref} className="btn btn-ghost btn-sm gap-1 text-primary" onClick={onBack ? (ev) => { ev.preventDefault(); onBack(); } : undefined}>
+      <ChevronLeftIcon className="size-4" />
+      กลับไปรายชื่อพนักงาน
+    </a>
+  );
+
+  const card = "rounded-box border border-base-300 bg-base-100 px-6 py-5";
+
+  return (
+    <div className="relative h-full">
+      <AppShell
+        role={role}
+        userName={userName}
+        sites={sites}
+        siteId={siteId}
+        current="employees"
+        title={e ? fullName(e) : "พนักงาน"}
+        headerAside={back}
+        badges={badges}
+        onSiteChange={onSiteChange}
+        onSignOut={onSignOut}
+      >
+        {!e ? (
+          <div role="alert" className="rounded-box border border-base-300 bg-base-100 px-6 py-16 text-center">
+            <p className="font-semibold">ไม่พบพนักงานนี้</p>
+            <p className="mt-1 text-sm text-muted">รหัสพนักงานอาจไม่ถูกต้อง หรือไม่ได้อยู่ในสาขาของคุณ</p>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-6">
+            <div className="-mt-3 flex flex-wrap items-center gap-2 text-sm text-muted">
+              <StatusBadges employee={e} today={today} withType />
+              <span className="tabular-nums">{e.code}</span>
+              {e.nickname && <>· ชื่อเล่น {e.nickname}</>}
+            </div>
+
+            <div className="grid grid-cols-[minmax(0,1fr)_26rem] items-start gap-6">
+              <div className="flex flex-col gap-6">
+                <section className={`${card} space-y-5`}>
+                  <h2 className="font-semibold">ข้อมูลพนักงาน</h2>
+                  <EmploymentInfo employee={e} sites={sites} positions={positions} today={today} />
+                  <ShiftSection
+                    key={e.shift.start + e.shift.end + e.shift.days.join()}
+                    employee={e}
+                    canEdit={manage && e.hold?.kind !== "terminated"}
+                    initialEditing={preset && initialEditingShift}
+                    onSave={(shift) => run({ type: "editShift", shift })}
+                  />
+                  <ContactInfo employee={e} today={today} applicantHref={e.applicantId && `/applicants/${e.applicantId}`} />
+                </section>
+                <section className={card}>
+                  <LeaveSection
+                    key={e.leaves?.length ?? 0}
+                    employee={e}
+                    today={today}
+                    canEdit={canLeave}
+                    initialAdding={preset && initialAddingLeave}
+                    initialDraft={preset ? initialLeaveDraft : undefined}
+                    initialCancelId={preset ? initialCancelLeaveId : undefined}
+                    showErrors={preset && !!initialAddingLeave && showErrors}
+                    onAdd={(leave) => run({ type: "addLeave", leave })}
+                    onCancel={(id) => run({ type: "cancelLeave", id })}
+                  />
+                </section>
+                {e.type === "temp" && (
+                  <section className={card}>
+                    <h2 className="mb-3 font-semibold">ช่วงจ้างทั้งหมด</h2>
+                    <TermsTable employee={e} sites={sites} positions={positions} />
+                  </section>
+                )}
+                <section className={card}>
+                  <h2 className="mb-4 font-semibold">ประวัติ</h2>
+                  <EmployeeHistory employee={e} />
+                </section>
+              </div>
+
+              <aside className={`sticky top-0 ${card}`}>
+                <EmployeeActionPanel
+                  key={e.history.length}
+                  employee={e}
+                  ctx={{ role, sites, positions, rates, managers, today }}
+                  onAction={run}
+                  initialMode={preset ? initialMode : undefined}
+                  initialConfirm={preset ? initialConfirm : undefined}
+                  showErrors={preset && showErrors}
+                />
+              </aside>
+            </div>
+          </div>
+        )}
+      </AppShell>
+
+      {toast && (
+        <div className="toast toast-start absolute z-50">
+          <div role="status" className="alert alert-success text-sm shadow-lg">{toast}</div>
+        </div>
+      )}
+    </div>
+  );
+}

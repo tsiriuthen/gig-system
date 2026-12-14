@@ -1,0 +1,32 @@
+/* daisyUI's day picker fills today and darkens the selected day. Here today is a purple outline
+   and the selected day is solid purple, even when it is today. Unlayered, so it wins over daisyUI. */
+.date-picker.react-day-picker {
+  border: 0;
+  font-size: 0.875rem;
+}
+.date-picker .rdp-caption_label {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.date-picker .rdp-today:not(.rdp-outside) .rdp-day_button {
+  background: transparent;
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+  font-weight: 600;
+}
+.date-picker .rdp-selected .rdp-day_button,
+.date-picker .rdp-selected .rdp-day_button:hover {
+  background: var(--color-primary);
+  color: var(--color-primary-content);
+  font-weight: 600;
+}
+.date-picker .rdp-footer {
+  padding: 0.25rem 0.5rem 0.25rem;
+}
+/* The arrows' bar spans the whole heading; let clicks through to the month and year buttons under it. */
+.date-picker .rdp-nav {
+  pointer-events: none;
+}
+.date-picker .rdp-nav button {
+  pointer-events: auto;
+}

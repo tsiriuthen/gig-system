@@ -4,9 +4,17 @@ Gig platform — Next.js frontend + Django REST backend.
 
 ```
 apps/
-  web/   Next.js (App Router, TypeScript, Tailwind v4 + daisyUI 5)
-  api/   Django + Django REST Framework
+  timeclock/   Next.js: employee clock in/out + /station page
+  recruit/     Next.js: temporary-worker job application (port 3001)
+  backoffice/  Next.js: HR and site-manager back office, desktop only (port 3002)
+  storybook/   Storybook for all frontend screens and shared UI
+  api/         Django + Django REST Framework
+packages/
+  ui/          Shared React components + Tailwind v4 / daisyUI 5 theme ("gig")
+docs/requirements/   Requirements per app and module
 ```
+
+Frontend apps are npm workspaces; run `npm install` once at the repo root.
 
 ## Setup
 
@@ -36,12 +44,14 @@ python manage.py migrate
 python manage.py runserver
 ```
 
-Web (http://localhost:3000):
+Timeclock (http://localhost:3000) and Storybook (http://localhost:6006), from the repo root:
 
 ```bash
-cd apps/web
 npm install
-npm run dev
+npm run dev:timeclock
+npm run dev:recruit
+npm run dev:backoffice
+npm run storybook
 ```
 
 ## Tests

@@ -1,0 +1,58 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "storybook",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "storybook",
+        "-w",
+        "@gig/storybook",
+        "--",
+        "--no-open",
+        "--ci"
+      ],
+      "port": 6006
+    },
+    {
+      "name": "timeclock",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev:timeclock"
+      ],
+      "port": 3000
+    },
+    {
+      "name": "recruit",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev:recruit"
+      ],
+      "port": 3001
+    },
+    {
+      "name": "backoffice",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev:backoffice"
+      ],
+      "port": 3002
+    },
+    {
+      "name": "storybook-static",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "6007",
+        "-d",
+        "apps/storybook/storybook-static"
+      ],
+      "port": 6007
+    }
+  ]
+}

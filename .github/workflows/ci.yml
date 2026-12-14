@@ -20,7 +20,18 @@ jobs:
       SECRET_KEY: ci-only-not-secret
       DEBUG: "False"
     steps:
-      - uses: actions/checkout@v4
+      # actions/checkout cannot fetch from a SHA-256 repository (this one is), so check out with git directly.
+      - name: Check out
+        working-directory: ${{ github.workspace }}
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git init -q --object-format=sha256 .
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          git config http.extraheader "AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          git fetch -q --no-tags --depth=1 origin "+$GITHUB_REF:refs/remotes/origin/ci"
+          git checkout -q --detach refs/remotes/origin/ci
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA" || { echo "::error::$GITHUB_REF moved past $GITHUB_SHA, re-run the workflow"; exit 1; }
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -34,31 +45,49 @@ jobs:
       - run: pytest
 
   web:
-    name: Web (Next.js)
+    name: Web (Next.js + Storybook)
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: apps/web
     steps:
-      - uses: actions/checkout@v4
+      # actions/checkout cannot fetch from a SHA-256 repository (this one is), so check out with git directly.
+      - name: Check out
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git init -q --object-format=sha256 .
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          git config http.extraheader "AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          git fetch -q --no-tags --depth=1 origin "+$GITHUB_REF:refs/remotes/origin/ci"
+          git checkout -q --detach refs/remotes/origin/ci
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA" || { echo "::error::$GITHUB_REF moved past $GITHUB_SHA, re-run the workflow"; exit 1; }
       - uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: apps/web/package-lock.json
+          cache-dependency-path: package-lock.json
       - run: npm ci
       - run: npm run lint
-      - run: npm run build
+      - run: npm run build:timeclock
+      - run: npm run build:recruit
+      - run: npm run build:backoffice
+      - run: npm run build-storybook
 
   commit-messages:
     name: Commit messages
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - name: Check {method}({module}): {content}
+      # actions/checkout cannot fetch from a SHA-256 repository (this one is), so check out with git directly.
+      - name: Check out
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git init -q --object-format=sha256 .
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          git config http.extraheader "AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          git fetch -q --no-tags origin "+$GITHUB_REF:refs/remotes/origin/ci"
+          git checkout -q --detach refs/remotes/origin/ci
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA" || { echo "::error::$GITHUB_REF moved past $GITHUB_SHA, re-run the workflow"; exit 1; }
+      - name: "Check {method}({module}): {content}"
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
