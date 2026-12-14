@@ -7,17 +7,25 @@ from django.core.mail import send_mail
 from django.db import transaction
 from django.utils import timezone
 
-from employees.models import EmployeeCodeSequence, PinSetupToken
+from employees.models import Employee, EmployeeCodeSequence, PinSetupToken
 
 PIN_LINK_HOURS = 72
 
 
 def next_employee_code() -> str:
-    """EMP-0001, EMP-0002, ... Call inside a transaction."""
+    """EMP-0001, EMP-0002, ... Call inside a transaction. Skips codes a backoffice account
+    already has: staff codes are employee codes too, and the same code must mean one person
+    (an offsite request is "their own" by code, R1-Q6)."""
+    from accounts.models import StaffProfile
+
     seq, _ = EmployeeCodeSequence.objects.select_for_update().get_or_create(pk=1)
-    seq.last += 1
+    while True:
+        seq.last += 1
+        code = f"EMP-{seq.last:04d}"
+        if not StaffProfile.objects.filter(code=code).exists() and not Employee.objects.filter(code=code).exists():
+            break
     seq.save(update_fields=["last"])
-    return f"EMP-{seq.last:04d}"
+    return code
 
 
 def hash_token(token: str) -> str:

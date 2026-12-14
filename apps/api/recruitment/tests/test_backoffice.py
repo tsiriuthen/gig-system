@@ -162,7 +162,7 @@ def test_approve_hires_locks_the_rate_and_emails_a_pin_link(hr, siam_manager, se
     data = res.json()
     assert data["status"] == "hired"
     assert data["pin_email_sent"] is True
-    assert data["employee"]["code"] == "EMP-0001"
+    assert data["employee"]["code"] == "EMP-0004"  # EMP-0001 to 0003 and 0005 are the demo staff accounts
     assert data["employee"]["pin_email"]["sent"] is True
 
     employee = Employee.objects.get()
@@ -182,7 +182,7 @@ def test_approve_hires_locks_the_rate_and_emails_a_pin_link(hr, siam_manager, se
     assert "089-xxx-4567" in mail.outbox[0].body
 
     texts = [h["text"] for h in data["history"]]
-    assert texts[-2].startswith("อนุมัติ รับเข้าทำงานที่สาขาสยาม ตำแหน่งพนักงานเสิร์ฟ รหัสพนักงาน EMP-0001")
+    assert texts[-2].startswith("อนุมัติ รับเข้าทำงานที่สาขาสยาม ตำแหน่งพนักงานเสิร์ฟ รหัสพนักงาน EMP-0004")
     assert texts[-1] == "ส่งอีเมลลิงก์ตั้ง PIN ไปที่ malee.s@gmail.com"
     assert hr.get(URL, {"status": "hired"}).json()["count"] == 1
 

@@ -230,7 +230,7 @@ def test_hr_adds_permanent_staff_and_the_pin_email_goes(hr, staff):
     res = hr.post(URL, new_permanent(), content_type="application/json")
     assert res.status_code == 201, res.json()
     e = res.json()["employee"]
-    assert (e["type"], e["terms"], e["status"], e["code"]) == ("permanent", [], "active", "EMP-0001")
+    assert (e["type"], e["terms"], e["status"], e["code"]) == ("permanent", [], "active", "EMP-0004")  # skips the demo staff codes
     assert res.json()["pin_email_sent"] is True
     assert mail.outbox[0].to == ["somsri@example.com"]
 
