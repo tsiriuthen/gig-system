@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useApiAction } from "../shell/useApiAction";
 import { useState, type ReactNode } from "react";
 import { AppShell, type Site, type SiteSelection } from "../shell/AppShell";
 import { ChevronLeftIcon } from "../shell/icons";
@@ -38,8 +39,13 @@ export interface NewEmployeeScreenProps {
   showErrors?: boolean;
   /** Stories: show the saved state for this code. */
   savedCode?: string;
-  /** Saves and returns the new employee code; the API sends the set-PIN email (R5-Q3). */
-  onCreate?: (form: NewEmployeeForm) => string;
+  /** An error from saving, shown above the form (stories). */
+  initialError?: string;
+  /**
+   * Saves and returns the new employee code; the API sends the set-PIN email (R5-Q3). A promise
+   * means the API saves it: the form waits, and shows the rejected promise's message.
+   */
+  onCreate?: (form: NewEmployeeForm) => string | Promise<string>;
   onBack?: () => void;
   onSiteChange?: (siteId: SiteSelection) => void;
   onSignOut?: () => void;
@@ -48,8 +54,9 @@ export interface NewEmployeeScreenProps {
 /** HR adds a permanent employee: only what the time clock needs, no wage or term (R1-Q5, R5-Q3). */
 export function NewEmployeeScreen({
   role, userName, sites, siteId, positions, employees, badges = {}, initial, showErrors = false, savedCode,
-  onCreate, onBack, onSiteChange, onSignOut,
+  initialError, onCreate, onBack, onSiteChange, onSignOut,
 }: NewEmployeeScreenProps) {
+  const { busy, failure, track } = useApiAction(initialError);
   const [f, setF] = useState<NewEmployeeForm>({ ...EMPTY, ...initial });
   const [tried, setTried] = useState(showErrors);
   const [saved, setSaved] = useState(savedCode);
@@ -113,12 +120,16 @@ export function NewEmployeeScreen({
         <form
           noValidate
           className="mx-auto max-w-2xl space-y-6 rounded-box border border-base-300 bg-base-100 px-8 py-6"
-          onSubmit={(ev) => {
+          onSubmit={async (ev) => {
             ev.preventDefault();
             setTried(true);
-            if (ok) setSaved(onCreate?.({ ...f, phone, email: f.email.trim() }) ?? "EMP-0160");
+            if (!ok) return;
+            const result = onCreate?.({ ...f, phone, email: f.email.trim() }) ?? "EMP-0160";
+            const code = typeof result === "string" ? result : await track(result);
+            if (code) setSaved(code);
           }}
         >
+          {failure && <div role="alert" className="alert alert-error text-sm">{failure}</div>}
           <p className="text-sm text-muted">พนักงานประจำไม่มีค่าแรงรายชั่วโมงและช่วงจ้างในระบบนี้ บันทึกแล้วระบบส่งลิงก์ตั้ง PIN ทางอีเมลทันที</p>
 
           <fieldset className="space-y-3">
@@ -154,7 +165,10 @@ export function NewEmployeeScreen({
 
           <div className="flex justify-end gap-2 border-t border-base-300 pt-4">
             <Link href="/employees" className="btn btn-ghost" onClick={onBack ? (ev) => { ev.preventDefault(); onBack(); } : undefined}>ยกเลิก</Link>
-            <button type="submit" className="btn btn-primary">บันทึกและส่งลิงก์ตั้ง PIN</button>
+            <button type="submit" className="btn btn-primary" disabled={busy}>
+              {busy && <span className="loading loading-spinner loading-sm" />}
+              บันทึกและส่งลิงก์ตั้ง PIN
+            </button>
           </div>
         </form>
       )}

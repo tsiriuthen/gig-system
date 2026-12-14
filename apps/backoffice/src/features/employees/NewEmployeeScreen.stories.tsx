@@ -47,3 +47,11 @@ export const DuplicatePhone: Story = {
 export const Saved: Story = {
   args: { savedCode: "EMP-0160", initial: { firstName: "มานพ", lastName: "ศรีทอง", email: "manop@example.com" } },
 };
+
+/** API ไม่รับ เช่น เบอร์ซ้ำกับพนักงานที่หน้านี้ยังไม่รู้จัก */
+export const SaveFailed: Story = {
+  args: {
+    initial: { firstName: "มานพ", lastName: "ศรีทอง", phone: "0812345678", email: "manop@example.com", siteId: "siam", positionId: "server" },
+    initialError: "เบอร์นี้เป็นของพนักงานคนอื่นแล้ว",
+  },
+};

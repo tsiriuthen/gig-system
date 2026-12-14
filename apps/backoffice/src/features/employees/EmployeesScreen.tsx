@@ -9,6 +9,7 @@ import type { NavKey, Role } from "../shell/nav";
 import { PAGE_SIZES, Pagination } from "../shell/Pagination";
 import { thaiShortDate } from "../dashboard/thaiDate";
 import type { Position } from "../applicants/types";
+import { useApiAction } from "../shell/useApiAction";
 import { applyEmployeeAction, employeeBadge, employeeMessage, visibleEmployees, type EmployeeAction } from "./actions";
 import { EmployeeDrawer } from "./EmployeeDrawer";
 import type { EmployeeConfirm, EmployeePanelMode } from "./EmployeeActionPanel";
@@ -47,8 +48,14 @@ export interface EmployeesScreenProps {
   initialMode?: EmployeePanelMode;
   initialConfirm?: EmployeeConfirm;
   showErrors?: boolean;
-  /** Called with the action after the list is updated; the API call goes here. */
-  onAction?: (code: string, action: EmployeeAction) => void;
+  /** An error from the last action, shown as a toast (stories). */
+  initialError?: string;
+  /**
+   * Does the action. Returning a promise means the API does it: the screen waits and shows the
+   * employee it resolves with, or the rejected promise's message. Returning nothing changes the
+   * list here (stories).
+   */
+  onAction?: (code: string, action: EmployeeAction) => void | Promise<Employee>;
   /** Stories: called instead of following links. */
   onOpenFull?: (code: string) => void;
   onCreate?: () => void;
@@ -66,11 +73,18 @@ function matches(e: Employee, q: string) {
 export function EmployeesScreen({
   role, userName, sites, siteId, today, employees, positions, rates, managers, badges = {}, state = "ready",
   initialTab, initialQuery = "", initialOpenCode, initialMode, initialConfirm, showErrors,
-  onAction, onOpenFull, onCreate, onSiteChange, onRetry, onSignOut,
+  initialError, onAction, onOpenFull, onCreate, onSiteChange, onRetry, onSignOut,
 }: EmployeesScreenProps) {
   const manage = role === "hr" || role === "admin";
   const tabs = TABS[role === "manager" ? "approve" : "manage"];
   const [list, setList] = useState(employees);
+  // New employees from the page (after loading from the API) replace the list.
+  const [given, setGiven] = useState(employees);
+  if (given !== employees) {
+    setGiven(employees);
+    setList(employees);
+  }
+  const { busy, failure, track } = useApiAction(initialError);
   const [tab, setTab] = useState<EmployeeTab>(initialTab ?? tabs[0]);
   const [query, setQuery] = useState(initialQuery);
   const [type, setType] = useState<EmployeeType | "all">("all");
@@ -115,13 +129,20 @@ export function EmployeesScreen({
   const close = useCallback(() => setOpenCode(undefined), []);
   const ctx = { role, sites, positions, rates, managers, today };
 
-  const run = (code: string, action: EmployeeAction) => {
+  const run = async (code: string, action: EmployeeAction) => {
     const e = list.find((x) => x.code === code);
     if (!e) return;
-    setList((l) => l.map((x) => (x.code === code ? applyEmployeeAction(x, action, userName, today, { sites, positions, rates }) : x)));
-    setToast(employeeMessage(action, e, managers));
+    const message = employeeMessage(action, e, managers);
+    const pending = onAction?.(code, action);
+    if (pending) {
+      const next = await track(pending);
+      if (!next) return;
+      setList((l) => l.map((x) => (x.code === code ? next : x)));
+    } else {
+      setList((l) => l.map((x) => (x.code === code ? applyEmployeeAction(x, action, userName, today, { sites, positions, rates }) : x)));
+    }
+    setToast(message);
     setPreset(false);
-    onAction?.(code, action);
   };
 
   const create = manage && (
@@ -132,7 +153,8 @@ export function EmployeesScreen({
   );
 
   return (
-    <div className="relative h-full">
+    // Waiting for the API: nothing can be clicked twice.
+    <div className={`relative h-full ${busy ? "pointer-events-none cursor-wait" : ""}`} aria-busy={busy}>
       <AppShell
         role={role}
         userName={userName}
@@ -307,9 +329,13 @@ export function EmployeesScreen({
         />
       )}
 
-      {toast && (
+      {(toast || failure) && (
         <div className="toast toast-start absolute z-50">
-          <div role="status" className="alert alert-success text-sm shadow-lg">{toast}</div>
+          {failure ? (
+            <div role="alert" className="alert alert-error text-sm shadow-lg">{failure}</div>
+          ) : (
+            <div role="status" className="alert alert-success text-sm shadow-lg">{toast}</div>
+          )}
         </div>
       )}
     </div>

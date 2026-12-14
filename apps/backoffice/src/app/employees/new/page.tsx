@@ -2,16 +2,22 @@
 
 import { useShell } from "@/features/session/session";
 import { NewEmployeeScreen } from "@/features/employees/NewEmployeeScreen";
-import { EMPLOYEES } from "@/features/employees/sample";
-import { MASTER_POSITIONS } from "@/features/settings/sample";
+import { createEmployee, loadEmployees, withMessage } from "@/features/employees/api";
+import { usePageData } from "@/features/employees/usePageData";
 
-// Sample data until the API is wired up; the signed-in user comes from the API (features/session/session.ts).
+// The phone check against other employees runs here first; the API checks it again.
 export default function NewEmployeePage() {
   const shell = useShell("employees");
+  const { data } = usePageData(!!shell, loadEmployees);
   if (!shell) return null;
   return (
     <div className="h-dvh">
-      <NewEmployeeScreen {...shell.props} positions={MASTER_POSITIONS} employees={EMPLOYEES} />
+      <NewEmployeeScreen
+        {...shell.props}
+        positions={data?.options.positions ?? []}
+        employees={data?.value.employees ?? []}
+        onCreate={(form) => withMessage(createEmployee(form))}
+      />
     </div>
   );
 }

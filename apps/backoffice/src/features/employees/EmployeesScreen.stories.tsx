@@ -124,3 +124,6 @@ export const Empty: Story = { args: { employees: [] } };
 export const Loading: Story = { args: { state: "loading" } };
 
 export const LoadError: Story = { args: { state: "error" } };
+
+/** API ไม่รับคำสั่ง หรือเชื่อมต่อไม่ได้: ไม่มีอะไรเปลี่ยน */
+export const ActionFailed: Story = { args: { initialError: "เชื่อมต่อไม่ได้ ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่" } };
