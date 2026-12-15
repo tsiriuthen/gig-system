@@ -37,6 +37,8 @@ export interface ReportsScreenProps {
   initialRange?: Range;
   initialQuery?: string;
   initialSort?: ReportSort;
+  /** A valid range was chosen: the page loads its entries. */
+  onRangeChange?: (range: Range) => void;
   onSiteChange?: (siteId: SiteSelection) => void;
   onRetry?: () => void;
   onSignOut?: () => void;
@@ -73,12 +75,16 @@ const days = (dates: string[]) => dates.map(thaiShortDate).join(", ");
 export function ReportsScreen({
   role, userName, sites, siteId, today, employees, entries, thresholds, badges = {}, state = "ready",
   initialType = "temp", initialTab = "people", initialRange, initialQuery = "", initialSort,
-  onSiteChange, onRetry, onSignOut,
+  onRangeChange, onSiteChange, onRetry, onSignOut,
 }: ReportsScreenProps) {
   const quick = presets(today);
   const [type, setType] = useState<EmployeeType>(initialType);
   const [tab, setTab] = useState<ReportTab>(initialTab);
-  const [range, setRange] = useState<Range>(initialRange ?? quick[0].range);
+  const [range, setRangeState] = useState<Range>(initialRange ?? quick[0].range);
+  const setRange = (r: Range) => {
+    setRangeState(r);
+    if (!rangeError(r)) onRangeChange?.(r);
+  };
   const [query, setQuery] = useState(initialQuery);
   const [sort, setSort] = useState<ReportSort>(initialSort ?? DEFAULT_SORT[initialTab]);
   const [page, setPage] = useState(1);

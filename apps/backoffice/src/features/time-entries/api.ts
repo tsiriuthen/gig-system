@@ -4,7 +4,7 @@ import type { Method, TimeEntry } from "./types";
 
 const BASE = "/api/backoffice/time-entries/";
 
-interface ApiEntry {
+export interface ApiEntry {
   id: number;
   employee_code: string;
   first_name: string;
@@ -29,7 +29,7 @@ interface ApiEntry {
 }
 
 /** `userName` marks the user's own entries, which canDecide() refuses (R1-Q6). */
-const fromApi = (e: ApiEntry, userName: string): TimeEntry => ({
+export const fromApi = (e: ApiEntry, userName: string): TimeEntry => ({
   id: String(e.id),
   employeeCode: e.employee_code,
   firstName: e.first_name,
