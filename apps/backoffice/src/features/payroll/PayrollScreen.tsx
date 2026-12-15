@@ -6,6 +6,7 @@ import { AppShell, type Site, type SiteSelection } from "../shell/AppShell";
 import { ConfirmDialog } from "../shell/ConfirmDialog";
 import { CheckCircleIcon, ChevronLeftIcon, ChevronRightIcon, DownloadIcon, EyeIcon, RefreshIcon, SearchIcon, XIcon } from "../shell/icons";
 import { IconButton } from "../shell/IconButton";
+import { useApiAction } from "../shell/useApiAction";
 import { Pagination } from "../shell/Pagination";
 import type { NavKey, Role } from "../shell/nav";
 import { thaiDate, thaiShortDate } from "../dashboard/thaiDate";
@@ -24,7 +25,7 @@ const FILTER_LABEL: Record<PayFilter, string> = { all: "ทั้งหมด", 
 const inFilter = (f: PayFilter, s: PayStatus) =>
   f === "all" || (f === "ready" ? s === "ready" : f === "approved" ? s === "approved" : s === "toAdjust" || s === "waiting" || s === "notEnded");
 
-export type PayAction = { type: "approve"; docNo: string } | { type: "revoke"; reason: string } | { type: "download"; fileName: string };
+export type PayAction = { type: "approve"; docNo: string; minutes: number } | { type: "revoke"; reason: string } | { type: "download"; fileName: string };
 
 export interface PayrollScreenProps {
   role: Role;
@@ -47,7 +48,12 @@ export interface PayrollScreenProps {
   initialOpen?: string;
   initialConfirm?: "approve" | "revoke";
   showErrors?: boolean;
-  onAction?: (code: string, month: string, action: PayAction) => void;
+  /** Stories: the failure message an action showed. */
+  initialError?: string;
+  /** Download opens the browser's print dialog to save the document as a PDF. */
+  printOnDownload?: boolean;
+  /** A promise means the API does it and resolves with every approval; otherwise it applies here (stories). */
+  onAction?: (code: string, month: string, action: PayAction) => void | Promise<PayApproval[]>;
   onSiteChange?: (siteId: SiteSelection) => void;
   onRetry?: () => void;
   onSignOut?: () => void;
@@ -60,7 +66,7 @@ const hm = (m: number) => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0
 export function PayrollScreen({
   role, userName, sites, siteId, today, employees, entries, approvals, positions, badges = {}, state = "ready",
   initialMonth, initialFilter = "all", initialQuery = "", initialOpen, initialConfirm, showErrors = false,
-  onAction, onSiteChange, onRetry, onSignOut,
+  initialError, printOnDownload = false, onAction, onSiteChange, onRetry, onSignOut,
 }: PayrollScreenProps) {
   const [month, setMonth] = useState(initialMonth ?? addMonth(today.slice(0, 7), -1));
   const [list, setList] = useState(approvals);
@@ -71,6 +77,14 @@ export function PayrollScreen({
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
   const [toast, setToast] = useState("");
+  const { busy, failure, track } = useApiAction(initialError);
+  // Approvals loaded by the page after the first render replace what is shown.
+  const [given, setGiven] = useState(approvals);
+  if (given !== approvals) {
+    setGiven(approvals);
+    setList(approvals);
+  }
+
 
   useEffect(() => {
     if (!toast) return;
@@ -113,22 +127,42 @@ export function PayrollScreen({
 
   const openRow = rows.find((r) => r.code === open);
 
+  /** The API's approvals replace the list; without an API (stories) `local` applies the change. */
+  const run = async (r: PayRow, a: PayAction, local: (l: PayApproval[]) => PayApproval[], msg: (l: PayApproval[]) => string) => {
+    setConfirm(undefined);
+    const pending = onAction?.(r.code, month, a);
+    const next = pending ? await track(pending) : local(list);
+    if (!next) return;
+    setList(next);
+    setToast(msg(next));
+  };
   const approve = (r: PayRow) => {
     const docNo = nextDocNo(month, list);
-    setList((l) => [...l, { code: r.code, month, docNo, minutes: r.minutes, wage: r.wage, at: today, by: userName }]);
-    setConfirm(undefined);
-    setToast(`อนุมัติค่าแรง${r.name} ${monthLabel(month)} แล้ว ${baht(r.wage)} บาท เลขที่ ${docNo}`);
-    onAction?.(r.code, month, { type: "approve", docNo });
+    void run(r, { type: "approve", docNo, minutes: r.minutes },
+      (l) => [...l, { code: r.code, month, docNo, minutes: r.minutes, wage: r.wage, at: today, by: userName }],
+      (l) => {
+        const a = l.find((x) => x.code === r.code && x.month === month && !x.revoked);
+        return `อนุมัติค่าแรง${r.name} ${monthLabel(month)} แล้ว ${baht(a?.wage ?? r.wage)} บาท เลขที่ ${a?.docNo ?? docNo}`;
+      });
   };
-  const revoke = (r: PayRow, reason: string) => {
-    setList((l) => l.map((a) => (a === r.approval ? { ...a, revoked: { at: today, by: userName, reason } } : a)));
-    setConfirm(undefined);
-    setToast(`ยกเลิกการอนุมัติของ${r.name}แล้ว รายการลงเวลาเดือนนี้แก้ได้อีก`);
-    onAction?.(r.code, month, { type: "revoke", reason });
-  };
+  const revoke = (r: PayRow, reason: string) =>
+    void run(r, { type: "revoke", reason },
+      (l) => l.map((a) => (a === r.approval ? { ...a, revoked: { at: today, by: userName, reason } } : a)),
+      () => `ยกเลิกการอนุมัติของ${r.name}แล้ว รายการลงเวลาเดือนนี้แก้ได้อีก`);
   const download = (r: PayRow) => {
-    setToast(`ดาวน์โหลด ${fileName(r)}`);
     onAction?.(r.code, month, { type: "download", fileName: fileName(r) });
+    if (printOnDownload) {
+      setOpen(r.code);
+      // After the document has rendered; the title is the PDF's suggested file name.
+      setTimeout(() => {
+        const title = document.title;
+        document.title = fileName(r);
+        window.print();
+        document.title = title;
+      }, 50);
+    } else {
+      setToast(`ดาวน์โหลด ${fileName(r)}`);
+    }
   };
 
   const why = (r: PayRow) => {
@@ -139,7 +173,9 @@ export function PayrollScreen({
   };
 
   return (
-    <div className="relative h-full">
+    <div className={`relative h-full ${busy ? "pointer-events-none cursor-wait" : ""}`} aria-busy={busy}>
+      {/* Printing to PDF: only the open document. */}
+      <style>{"@media print { body * { visibility: hidden; } [data-print-doc], [data-print-doc] * { visibility: visible; } [data-print-doc] { position: fixed; inset: 0; border: 0; } }"}</style>
       <AppShell
         role={role}
         userName={userName}
@@ -293,7 +329,7 @@ export function PayrollScreen({
               <button type="button" className="btn btn-ghost btn-sm btn-square" aria-label="ปิด" onClick={() => setOpen(undefined)}><XIcon className="size-4" /></button>
             </div>
 
-            <div className="min-h-0 overflow-y-auto">
+            <div className="min-h-0 overflow-y-auto" data-print-doc>
               <PayDocument row={openRow} siteName={siteName(openRow.siteId)} positionName={positionName(openRow.positionId)} />
             </div>
 
@@ -359,9 +395,13 @@ export function PayrollScreen({
         />
       )}
 
-      {toast && (
+      {(toast || failure) && (
         <div className="toast toast-start absolute z-50">
-          <div role="status" className="alert alert-success text-sm shadow-lg">{toast}</div>
+          {failure ? (
+            <div role="alert" className="alert alert-error text-sm shadow-lg">{failure}</div>
+          ) : (
+            <div role="status" className="alert alert-success text-sm shadow-lg">{toast}</div>
+          )}
         </div>
       )}
     </div>

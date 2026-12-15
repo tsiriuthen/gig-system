@@ -74,6 +74,7 @@ const SUMMARIES: Partial<Record<NavKey, string>> = {
   employees: "/api/backoffice/employees/summary/",
   offsite: "/api/backoffice/offsite/summary/",
   "time-entries": "/api/backoffice/time-entries/summary/",
+  payroll: "/api/backoffice/payroll/summary/",
 };
 
 /** The numbers on the menu. Call again after an action changes one. */

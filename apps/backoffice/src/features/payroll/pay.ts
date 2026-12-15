@@ -14,6 +14,8 @@ export interface PayApproval {
   wage: number;
   at: string;
   by: string;
+  /** The days as approved: the document never changes (from the API; stories work them out). */
+  lines?: PayLine[];
   /** An admin undid it, with a reason (R15-Q2). The entries are unlocked; a new approval gets a new number. */
   revoked?: { at: string; by: string; reason: string };
 }
@@ -108,12 +110,13 @@ export function payRows(
     const waiting = mine.filter((e) => e.status === "open" || (e.status === "pending" && e.pending?.kind === "offsite")).length;
     const status: PayStatus = approval ? "approved" : !over ? "notEnded" : toAdjust ? "toAdjust" : waiting ? "waiting" : "ready";
     const minutes = approval ? approval.minutes : lines.reduce((n, l) => n + l.minutes, 0);
+    const shown = approval?.lines ?? lines;
     rows.push({
       code: emp.code, name: fullName(emp), nickname: emp.nickname, siteId: emp.siteId, positionId: emp.positionId, month,
       minutes,
-      rates: [...new Set(lines.map((l) => l.rate))].sort((a, b) => a - b),
+      rates: [...new Set(shown.map((l) => l.rate))].sort((a, b) => a - b),
       wage: approval ? approval.wage : Math.round(lines.reduce((n, l) => n + l.wage, 0) * 100) / 100,
-      lines, toAdjust, waiting, endsOn, status, approval,
+      lines: shown, toAdjust, waiting, endsOn, status, approval,
       revoked: history.filter((a) => a.revoked),
     });
   }

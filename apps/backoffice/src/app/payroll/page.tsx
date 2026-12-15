@@ -1,26 +1,41 @@
 "use client";
 
-import { useShell } from "@/features/session/session";
+import { useCallback } from "react";
+import { bangkokDate } from "@/features/applicants/api";
+import { loadEmployees } from "@/features/employees/api";
+import { usePageData } from "@/features/employees/usePageData";
+import { loadPayroll, runPayAction } from "@/features/payroll/api";
 import { PayrollScreen } from "@/features/payroll/PayrollScreen";
-import { PAY_APPROVALS, PAY_ENTRIES } from "@/features/payroll/sample";
-import { MASTER_POSITIONS } from "@/features/settings/sample";
-import { EMPLOYEES } from "@/features/employees/sample";
-import { TODAY } from "@/features/sample-data";
+import { refreshBadges, useShell } from "@/features/session/session";
+import { loadEntries } from "@/features/time-entries/api";
 
-// Sample data until the API is wired up; the signed-in user comes from the API (features/session/session.ts). HR does not see this menu: shown as an admin.
+/** Site managers and admins; HR does not see this menu (payroll.md). Drafts are worked out from the entries. */
 export default function PayrollPage() {
   const shell = useShell("payroll");
+  const userName = shell?.props.userName ?? "";
+  const load = useCallback(async () => {
+    const [pay, staff, times] = await Promise.all([loadPayroll(), loadEmployees(), loadEntries(userName)]);
+    return { ...pay, employees: staff.employees, entries: times.entries };
+  }, [userName]);
+  const { data, state, reload } = usePageData(!!shell, load);
   if (!shell) return null;
+  const v = data?.value;
   return (
     <div className="h-dvh">
       <PayrollScreen
         {...shell.props}
-        today={TODAY}
-        employees={EMPLOYEES}
-        entries={PAY_ENTRIES}
-        approvals={PAY_APPROVALS}
-        positions={MASTER_POSITIONS}
+        state={state}
+        today={bangkokDate(new Date())}
+        employees={v?.employees ?? NONE}
+        entries={v?.entries ?? NONE}
+        approvals={v?.approvals ?? NONE}
+        positions={v?.positions ?? NONE}
+        printOnDownload
+        onRetry={reload}
+        onAction={(code, month, a) => runPayAction(code, month, a)?.finally(() => void refreshBadges())}
       />
     </div>
   );
 }
+
+const NONE: never[] = [];
