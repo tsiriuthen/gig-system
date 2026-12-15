@@ -29,7 +29,7 @@ def _status(e: TimeEntry) -> str:
     return {Status.PENDING: "pending"}.get(e.status, e.status)
 
 
-def data(e: TimeEntry, profile) -> dict:
+def data(e: TimeEntry, profile, history: bool = True) -> dict:
     emp, status = e.employee, _status(e)
     return {
         "id": e.pk,
@@ -57,7 +57,7 @@ def data(e: TimeEntry, profile) -> dict:
         "site_switch": Flag.SITE_SWITCH in e.flags,
         "rejected_note": e.decision_note if e.status == Status.REJECTED else "",
         "own": entries.is_own(profile, e),
-        "history": entries.history(e),
+        "history": entries.history(e) if history else [],
     }
 
 
