@@ -107,3 +107,8 @@ export const Busy: Story = { args: { entries: BUSY_ENTRIES } };
 export const Loading: Story = { args: { state: "loading" } };
 
 export const LoadError: Story = { args: { state: "error" } };
+
+/** API ไม่รับ เช่น มีคนปรับรายการนี้ไปก่อนแล้ว: ฟอร์มยังเปิดอยู่ */
+export const ActionFailed: Story = {
+  args: { initialOpenId: "te1", initialMode: "edit", initialError: "รายการนี้ถูกเปลี่ยนไปแล้ว โหลดใหม่เพื่อดูสถานะล่าสุด" },
+};

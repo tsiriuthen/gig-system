@@ -23,6 +23,7 @@ Kind = TermRequest.Kind
 MONTHS = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."]
 
 # Days a year for permanent staff: the Thai labour law minimum (R10-Q6). Master can raise them later.
+# The legal minimums (R10-Q6); an admin may give more, never less.
 LEAVE_QUOTA = {Leave.Type.SICK: 30, Leave.Type.PERSONAL: 3, Leave.Type.VACATION: 6}
 
 # Status codes, as the pages use them.
@@ -152,7 +153,18 @@ def leave_quota(e: Employee, today: date) -> dict[str, int] | None:
     if e.type != Employee.Type.PERMANENT:
         return None
     served = (today.year, today.month, today.day) >= (e.start_date.year + 1, e.start_date.month, e.start_date.day)
-    return {**LEAVE_QUOTA, Leave.Type.VACATION: LEAVE_QUOTA[Leave.Type.VACATION] if served else 0}
+    quota = quotas()
+    return {**quota, Leave.Type.VACATION: quota[Leave.Type.VACATION] if served else 0}
+
+
+def quotas() -> dict[str, int]:
+    """Days a year set in Master (settings.md); the legal minimums until an admin sets them."""
+    from employees.models import LeaveQuota
+
+    q = LeaveQuota.objects.first()
+    if q is None:
+        return dict(LEAVE_QUOTA)
+    return {Leave.Type.SICK: q.sick, Leave.Type.PERSONAL: q.personal, Leave.Type.VACATION: q.vacation}
 
 
 def pending_request(e: Employee) -> TermRequest | None:

@@ -84,3 +84,6 @@ export const LeaveErrors: Story = {
 
 export const Loading: Story = { args: { state: "loading" } };
 export const LoadError: Story = { args: { state: "error" } };
+
+/** API ไม่รับ เช่น แอดมินคนสุดท้าย: ข้อมูลยังเหมือนเดิม */
+export const ActionFailed: Story = { args: { initialError: "ต้องมีแอดมินที่ใช้งานอยู่อย่างน้อย 1 คน" } };

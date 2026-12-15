@@ -1,11 +1,17 @@
 from django.contrib import admin
 
-from attendance.models import Break, ClockEvent, OffsiteRequest, TimeEntry
+from attendance.models import Break, ClockEvent, EntryChange, OffsiteRequest, TimeEntry
 
 
 class BreakInline(admin.TabularInline):
     model = Break
     extra = 0
+
+
+class EntryChangeInline(admin.TabularInline):
+    model = EntryChange
+    extra = 0
+    readonly_fields = ("at", "by", "text", "reason")
 
 
 @admin.register(TimeEntry)
@@ -14,7 +20,7 @@ class TimeEntryAdmin(admin.ModelAdmin):
     list_filter = ("status", "site", "clock_in_method")
     search_fields = ("employee__code", "employee__first_name", "employee__last_name")
     date_hierarchy = "work_date"
-    inlines = [BreakInline]
+    inlines = [BreakInline, EntryChangeInline]
 
 
 @admin.register(ClockEvent)

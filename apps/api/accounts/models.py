@@ -21,6 +21,11 @@ class StaffProfile(models.Model):
 
     failed_logins = models.PositiveSmallIntegerField(default=0)
     locked_until = models.DateTimeField(null=True, blank=True)
+    # The last set-password email (settings.md); the account waits until a password is set.
+    invited_at = models.DateTimeField(null=True, blank=True)
+    # Disabled instead of deleted; `user.is_active` is what stops the sign-in.
+    disabled_at = models.DateTimeField(null=True, blank=True)
+    disabled_by = models.ForeignKey("self", on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
 
     def __str__(self):
         return f"{self.code} {self.name}"
@@ -31,3 +36,15 @@ class StaffProfile(models.Model):
 
     def manages(self, site) -> bool:
         return self.role == self.Role.MANAGER and self.sites.filter(pk=site.pk).exists()
+
+
+class AccountChange(models.Model):
+    """Who changed a backoffice account, and what (settings.md)."""
+
+    profile = models.ForeignKey(StaffProfile, on_delete=models.CASCADE, related_name="changes")
+    at = models.DateTimeField()
+    by = models.ForeignKey(StaffProfile, on_delete=models.SET_NULL, null=True, related_name="+")
+    text = models.CharField(max_length=200)
+
+    class Meta:
+        ordering = ["at", "id"]

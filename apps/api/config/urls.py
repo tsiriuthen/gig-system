@@ -14,4 +14,10 @@ urlpatterns = [
     path("api/timeclock/station/", include("attendance.station_urls")),
     path("api/timeclock/clock/", include("attendance.urls")),
     path("api/backoffice/offsite/", include("attendance.backoffice_urls")),
+    path("api/backoffice/time-entries/", include("attendance.entries_urls")),
+    path("api/backoffice/sites/", include("recruitment.sites_urls")),
+    path("api/backoffice/settings/", include("employees.master_urls")),
+    path("api/backoffice/payroll/", include("attendance.payroll_urls")),
+    path("api/backoffice/reports/", include("attendance.reports_urls")),
+    path("api/backoffice/dashboard/", include("attendance.dashboard_urls")),
 ]

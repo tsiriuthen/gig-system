@@ -83,3 +83,8 @@ export const Admin: Story = { args: { role: "admin", userName: "ธนา ผู
 export const Loading: Story = { args: { state: "loading" } };
 
 export const LoadError: Story = { args: { state: "error" } };
+
+/** API ไม่รับวันลา เช่น โควตาหมด: หน้าต่างยังเปิดอยู่ */
+export const LeaveFailed: Story = {
+  args: { initialOpen: { code: "EMP-0015", date: "2026-12-05" }, initialError: "ลากิจเกินโควตาที่เหลือ 0 วัน" },
+};

@@ -53,6 +53,37 @@
 - **ค่าแรง:** แถวละสาขาและตำแหน่ง กรองสาขาด้วยตัวเลือกบนแถบบน แท็บ ทั้งหมด / ยังไม่ตั้ง / ตั้งไว้ล่วงหน้า ค้นหา แบ่งหน้า รายการที่ยังไม่ตั้งขึ้นก่อน หน้าต่างตั้งอัตรามี ค่าแรง วันที่มีผล และประวัติ
 - **วันลา:** ฟอร์มสามช่อง พร้อมขั้นต่ำตามกฎหมาย และผู้แก้ล่าสุด
 
+## API
+
+อยู่ที่ `apps/api/employees/master.py` แอดมินเท่านั้น HR และผู้บริหารสาขาได้ 403 ทุกคำสั่งตอบข้อมูลทั้งหน้า `{users, candidates, positions, rates, quotas, quotas_updated}`
+
+| Method | Path | ใช้ทำอะไร |
+|---|---|---|
+| GET | `/api/backoffice/settings/` | ข้อมูลทั้งหน้า |
+| POST | `/api/backoffice/settings/users/` | `{code, role}` role เป็น `hr` หรือ `admin` |
+| POST | `/api/backoffice/settings/users/<code>/<action>/` | `role` `{role}`, `resend`, `disable`, `enable` |
+| POST | `/api/backoffice/settings/positions/` | `{name}` |
+| POST | `/api/backoffice/settings/positions/<id>/<action>/` | `rename` `{name}`, `deactivate`, `activate` |
+| POST | `/api/backoffice/settings/rates/` | `{site, position, rate, from}` |
+| POST | `/api/backoffice/settings/rates/cancel/` | `{site, position, from}` |
+| POST | `/api/backoffice/settings/leave/` | `{sick, personal, vacation}` |
+
+ข้อผิดพลาด:
+
+- 400 ข้อผิดพลาดของฟอร์มรายช่อง
+- 404 `not_found`
+- 409 `has_account`, `email_taken`, `self`, `last_admin`, `manager_role`, `password_set`, `in_effect`, `status_changed`
+- 502 `email_failed` (ส่งอีเมลอีกครั้งไม่ได้)
+
+สิ่งที่ตัดสินแล้วตอนทำ API:
+
+- **อีเมลตั้งรหัสผ่าน:** ลิงก์ใช้ได้ 30 นาทีแบบเดียวกับลืมรหัสผ่าน ถ้าหมดอายุ ใช้ลืมรหัสผ่านหรือให้แอดมินกดส่งอีกครั้ง ถ้าส่งตอนสร้างบัญชีไม่ได้ บัญชียังอยู่ และขึ้นเป็นรอตั้งรหัสผ่าน
+- **ปิดบัญชี:** ปิดผู้ใช้ Django (`is_active`) คำขอถัดไปจากเบราว์เซอร์ของคนนั้นจะถูกปฏิเสธ
+- **role:** เปลี่ยนได้แค่ระหว่าง HR กับแอดมิน role ของผู้บริหารสถานที่ไม่เปลี่ยนที่นี่ (`manager_role`)
+- **ตำแหน่งใหม่:** ระบบตั้งรหัสให้ (`pos-5`)
+- **ค่าแรง:** อัตราที่ตั้งใหม่ลบอัตราที่ตั้งไว้ตั้งแต่วันที่มีผลนั้นเป็นต้นไป ยกเลิกได้เฉพาะอัตราที่ยังไม่ถึงวันมีผล อัตราจาก `seed_backoffice` แสดงผู้ตั้งเป็น "ระบบ"
+- **โควตาวันลา:** เก็บแถวเดียว ถ้ายังไม่เคยตั้งใช้ขั้นต่ำตามกฎหมาย หน้าพนักงานและหน้ากะงานนับตามค่าใหม่ทันที
+
 ## Acceptance criteria
 
 - [ ] เพิ่มผู้ใช้ได้เฉพาะพนักงานประจำที่ยังไม่มีบัญชี และระบบส่งอีเมลตั้งรหัสผ่าน (R16-Q1)

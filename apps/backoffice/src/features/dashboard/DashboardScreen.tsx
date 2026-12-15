@@ -35,6 +35,8 @@ export interface DashboardScreenProps {
   /** Current time "HH:MM", used only when viewing today. */
   now: string;
   state?: DashboardState;
+  /** Menu numbers from the API; `tasks` (stories) add to them. */
+  badges?: Partial<Record<NavKey, number>>;
   tasks?: PendingTask[];
   /** Everyone with a shift on that day. The summary bar counts these too. */
   entries?: TodayEntry[];
@@ -52,11 +54,11 @@ export interface DashboardScreenProps {
 }
 
 export function DashboardScreen({
-  role, userName, sites, siteId, date, today, now, state = "ready", tasks = [], entries = [], initialQuery, initialTime, initialStatus, initialPage,
+  role, userName, sites, siteId, date, today, now, state = "ready", badges: given = {}, tasks = [], entries = [], initialQuery, initialTime, initialStatus, initialPage,
   onSiteChange, onDateChange, calendarOpen, onRetry, onSignOut,
 }: DashboardScreenProps) {
   // Pending work shows only as menu badges (intake C3); several tasks can share one menu.
-  const badges: Partial<Record<NavKey, number>> = {};
+  const badges: Partial<Record<NavKey, number>> = { ...given };
   for (const t of tasks) if (t.count > 0) badges[t.nav] = (badges[t.nav] ?? 0) + t.count;
   const loading = state === "loading";
   const past = date < today;

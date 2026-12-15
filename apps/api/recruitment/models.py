@@ -55,7 +55,8 @@ class Site(models.Model):
 
     code = models.SlugField(max_length=40, unique=True)
     name = models.CharField(max_length=100)
-    area = models.CharField(max_length=200, help_text="District and province, e.g. ปทุมวัน กรุงเทพฯ")
+    # The address shown in backoffice; applicants see it under the site name.
+    area = models.CharField(max_length=200, blank=True, help_text="Address or district and province, e.g. ปทุมวัน กรุงเทพฯ")
     is_hiring = models.BooleanField(default=True)
     # Opening hours (backoffice/sites.md). A closing time earlier than opening runs past midnight.
     # Used to tell a station that is off at night from one that went down while the site is open.
@@ -67,12 +68,27 @@ class Site(models.Model):
     # Where the site is, to show how far an offsite request was sent from (R6-Q2).
     lat = models.FloatField(null=True, blank=True)
     lng = models.FloatField(null=True, blank=True)
+    # A closed site takes no applicants or hires and its stations are revoked (R12-Q3).
+    closed_at = models.DateTimeField(null=True, blank=True)
+    closed_by = models.ForeignKey("accounts.StaffProfile", on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
 
     class Meta:
         ordering = ["id"]
 
     def __str__(self):
         return self.name
+
+
+class SiteChange(models.Model):
+    """Who changed a site in backoffice, and what (sites.md)."""
+
+    site = models.ForeignKey(Site, on_delete=models.CASCADE, related_name="changes")
+    at = models.DateTimeField()
+    by = models.ForeignKey("accounts.StaffProfile", on_delete=models.PROTECT, related_name="+")
+    text = models.CharField(max_length=300)
+
+    class Meta:
+        ordering = ["at", "id"]
 
 
 class Day(models.TextChoices):

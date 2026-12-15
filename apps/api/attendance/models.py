@@ -47,6 +47,9 @@ class TimeEntry(models.Model):
     decided_by = models.ForeignKey("accounts.StaffProfile", on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
     decided_at = models.DateTimeField(null=True, blank=True)
     decision_note = models.CharField(max_length=300, blank=True)
+    # The times as clocked, kept from the first adjustment on (reports.md: actual vs adjusted).
+    original_in_at = models.DateTimeField(null=True, blank=True)
+    original_out_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ["-clock_in_at"]
@@ -133,3 +136,48 @@ class OffsiteRequest(models.Model):
         """"OS-2569-0087": Buddhist year of the request, then the running number."""
         from recruitment.services import BANGKOK
         return f"OS-{self.at.astimezone(BANGKOK).year + 543}-{self.pk:04d}"
+
+
+class EntryChange(models.Model):
+    """Who adjusted, confirmed or decided an entry in backoffice, and why (time-entries.md)."""
+
+    entry = models.ForeignKey(TimeEntry, on_delete=models.CASCADE, related_name="changes")
+    at = models.DateTimeField()
+    by = models.ForeignKey("accounts.StaffProfile", on_delete=models.PROTECT, related_name="+")
+    text = models.CharField(max_length=200)
+    reason = models.CharField(max_length=300, blank=True)
+
+    class Meta:
+        ordering = ["-at", "-id"]
+
+
+class PayApproval(models.Model):
+    """One temporary employee's pay for one month, approved: one document (backoffice/payroll.md).
+
+    Hours, wage and the daily lines are kept as approved, so the document never changes. While it
+    stands, that person's entries in that month are locked. An admin may revoke it with a reason;
+    approving again gives a new number.
+    """
+
+    employee = models.ForeignKey("employees.Employee", on_delete=models.PROTECT, related_name="pay_approvals")
+    month = models.CharField(max_length=7, help_text="YYYY-MM")
+    doc_no = models.CharField(max_length=20, unique=True)
+    site = models.ForeignKey("recruitment.Site", on_delete=models.PROTECT, related_name="+")
+    position = models.ForeignKey("employees.Position", on_delete=models.PROTECT, related_name="+")
+    minutes = models.PositiveIntegerField()
+    wage = models.DecimalField(max_digits=10, decimal_places=2)
+    ends_on = models.DateField()
+    lines = models.JSONField(default=list)
+    at = models.DateTimeField()
+    by = models.ForeignKey("accounts.StaffProfile", on_delete=models.PROTECT, related_name="+")
+    revoked_at = models.DateTimeField(null=True, blank=True)
+    revoked_by = models.ForeignKey("accounts.StaffProfile", on_delete=models.PROTECT, null=True, blank=True, related_name="+")
+    revoke_reason = models.CharField(max_length=300, blank=True)
+
+    class Meta:
+        ordering = ["month", "doc_no"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["employee", "month"], condition=models.Q(revoked_at__isnull=True), name="one_pay_approval_per_month",
+            ),
+        ]

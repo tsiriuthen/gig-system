@@ -100,3 +100,8 @@ export const SearchNoResults: Story = { args: { initialQuery: "ไม่มี�
 export const Loading: Story = { args: { state: "loading" } };
 
 export const LoadError: Story = { args: { state: "error" } };
+
+/** API ไม่รับ เช่น ชั่วโมงเปลี่ยนไปหลังเปิดหน้า: รายการยังเหมือนเดิม */
+export const ActionFailed: Story = {
+  args: { initialOpen: "EMP-0131", initialError: "ชั่วโมงเปลี่ยนไปแล้ว โหลดใหม่แล้วตรวจอีกครั้ง" },
+};

@@ -48,7 +48,7 @@ export function PayDocument({ row, siteName, positionName }: { row: PayRow; site
           </thead>
           <tbody>
             {row.lines.map((l) => (
-              <tr key={l.date} className="border-base-300">
+              <tr key={`${l.date} ${l.in}`} className="border-base-300">
                 <td>{thaiShortDate(l.date)}</td>
                 <td className="tabular-nums">{l.in}–{l.out}</td>
                 <td className="text-right tabular-nums">{l.breakMinutes ? `${l.breakMinutes} นาที` : "–"}</td>
